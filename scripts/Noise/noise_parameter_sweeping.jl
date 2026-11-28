@@ -1,6 +1,6 @@
-include(joinpath(@__DIR__, "..", "src", "HDMIEavesdropping.jl"))
+include(joinpath(@__DIR__, "../..", "src", "HDMIEavesdropping.jl"))
 using .HDMIEavesdropping, DSP, WAV, FFTW, Plots, Statistics
-include(joinpath(@__DIR__, "config.jl"))
+include(joinpath(@__DIR__, "../", "config.jl"))
 
 # Load the first data file
 z = load_iq(RECORDING_1);
@@ -77,6 +77,6 @@ end
 
 display(p)
 
-# Second show image quality against SNR using clean clock and alignment
+
 
 # Third the same plot with the full pipeline (showing what a real attacker could achieve)

@@ -40,7 +40,7 @@ function find_frame_start(z, xt, yt; n=10, H=(640, 16, 96, 48), V=(480, 10, 2, 3
     return row_shift * xt + column_shift + 1
 end
 
-function average_frames(z, xt, yt, n; shift=(195, 215))
+function average_frames(z, xt, yt, n; shift=(0, 0))
     total = zeros(yt, xt)
 
     for i in 1:n

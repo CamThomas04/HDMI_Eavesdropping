@@ -1,6 +1,6 @@
-include(joinpath(@__DIR__, "..", "src", "HDMIEavesdropping.jl"))
-using .HDMIEavesdropping, DSP, WAV, FFTW, Plots
-include(joinpath(@__DIR__, "config.jl"))
+include(joinpath(@__DIR__, "../..", "src", "HDMIEavesdropping.jl"))
+using .HDMIEavesdropping, DSP, WAV, FFTW, Plots, Statistics
+include(joinpath(@__DIR__, "../", "config.jl"))
 
 # Load the first data file
 z = load_iq(RECORDING_1);
