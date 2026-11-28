@@ -13,7 +13,7 @@ noise_db = -5
 z_noisy = add_noise(z_short, noise_db)
 
 # Estimate fp
-fp_estimated = estimate_pixel_clock_frequency(z_noisy, fs, xt, yt)[2]
+fp_estimated = estimate_pixel_clock_frequency(z_noisy, fs, xt, yt; nframes=20)[2]
 
 # Resample
 z_resampled = resample(z_noisy, fp_estimated / fs)

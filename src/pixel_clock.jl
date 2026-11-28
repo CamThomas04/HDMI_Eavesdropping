@@ -1,7 +1,7 @@
 using DSP, Statistics, Polynomials
 
 function estimate_pixel_clock_frequency(z, fs, xt, yt; nframes = 4, nominal_rate = 60)
-    # Truncate to about 4 frames of samples
+    # Truncate to about nframes of samples
     N = nframes * round(Int, fs / nominal_rate)
 
     # Compute Magnitude of the truncated signal
