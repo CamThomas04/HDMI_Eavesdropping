@@ -54,3 +54,16 @@ function average_frames(z, xt, yt, n; shift=(0, 0))
 
     return total ./ n
 end
+
+function reconstruct(z_raw, fs, xt, yt, num_frames_to_average_list; fp=nothing, start=nothing)
+    # Estimate Pixel Clock if it wasn't passed
+    fp = isnothing(fp) ? estimate_pixel_clock_frequency(z_raw, fs, xt, yt; nframes=20)[2] : fp
+    # Resample
+    zr = resample(z_raw, fp / fs)
+    # Truncate for alignment, if it wasn't passed
+    start = isnothing(start) ? find_frame_start(zr, xt, yt) : start
+    zt = zr[start:end]
+
+    # Return a matrix for every entry in the passed list
+    return [average_frames(zt, xt, yt, n; shift=(0, 0)) for n in num_frames_to_average_list]
+end
