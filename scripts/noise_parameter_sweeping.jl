@@ -37,22 +37,42 @@ function ppm_error(f, fp_ref)
     return max(abs(f - fp_ref) / fp_ref * 1e6, 1e-3)
 end
 
-p = plot(xlabel="Added Noise SNR (dB)", ylabel="Clock Error vs. Clean Estimate (ppm)", yscale=:log10, title="Pixel-Clock Estimation Error vs. Noise")
+# Anything above counts as a failure
+cap  = 10.0
+cols = palette(:default)
 
-for nfo in nframes_options
+# Small sideways offsets (dB) to avoid overlap
+dodge = Dict(5 => -0.6, 10 => 0.0, 20 => 0.6)
+
+p = plot(xlabel="Added-Noise SNR (dB)", ylabel="Clock Error vs Clean Estimate (ppm)", yscale=:log10, ylims=(1e-3, 1.5cap), xflip=true, legend=:topleft, title="Pixel-Clock Estimation Error vs. Noise")
+
+for (i, nfo) in enumerate(nframes_options)
     rows = filter(r -> r[1] == nfo, results)
-    snrs = [r[2] for r in rows]
+    snrs = [r[2] for r in rows] .+ dodge[nfo]
     errs = [ppm_error.(r[3], fp_ref) for r in rows]
 
-    med = median.(errs)
-    lo  = med .- minimum.(errs)
-    hi  = maximum.(errs) .- med
-    plot!(p, snrs, med; yerror=(lo, hi), marker=:circle, label="nframes = $nfo")
+    # Individual runs
+    xs = reduce(vcat, [fill(s, length(e)) for (s, e) in zip(snrs, errs)])
+    ys = reduce(vcat, errs)
+    ok = ys .<= cap
+
+    # Plot points and stick triangles to the top of the plot
+    scatter!(p, xs[ok], ys[ok]; color=cols[i], alpha=0.35, markersize=3, markerstrokewidth=0, label="")
+    scatter!(p, xs[.!ok], fill(cap, count(.!ok)); color=cols[i], marker=:utriangle, markersize=6, label="")
+
+    # Median line
+    plot!(p, snrs, min.(median.(errs), cap); color=cols[i], lw=2, marker=:circle, label="nframes = $nfo")
 end
 
-# How accurate the clock must be for an n-frame average
-for n in (10, 25, 50)
-    hline!(p, [1 / (0.42n)]; linestyle=:dash, color=:gray, label="tolerance for $n-frame avg")
+# Legend entries explaining the markers
+scatter!(p, [NaN], [NaN]; color=:gray, alpha=0.35, markerstrokewidth=0, label="Individual Runs")
+scatter!(p, [NaN], [NaN]; color=:gray, marker=:utriangle, label="Failed (> $(Int(cap)) ppm)")
+
+# Tolerance lines, labelled directly
+for (n, ls) in zip((10, 25, 50), (:dash, :dot, :dashdot))
+    tol = 1 / (0.42n)
+    hline!(p, [tol]; color=:gray, linestyle=ls, label="")
+    annotate!(p, maximum(snr_levels), tol, text(" $n-frame tolerance", 8, :gray, :left, :bottom))
 end
 
 display(p)
