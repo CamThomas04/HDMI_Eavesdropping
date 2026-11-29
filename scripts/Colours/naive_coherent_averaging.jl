@@ -5,14 +5,15 @@ include(joinpath(@__DIR__, "../", "config.jl"))
 # Load the first data file
 z = load_iq(RECORDING_1);
 
-# Take the first 30 million samples for pixel clock estimation
-z_short = z[1:30_000_000]  
+# Take the first 50 million samples for pixel clock estimation
+z_short = z[1:50_000_000]  
 
 # Estimate fp
 fp_clean = estimate_pixel_clock_frequency(z_short, fs, xt, yt; nframes=20)[2]
 
 # Calculate the offest
-harmonic_number, offset = measure_harmonic_offset(z_short, fs, fc, fp_clean)
+fft_length = 2^25
+harmonic_number, offset = measure_harmonic_offset(z_short, fs, fc, fp_clean; fft_length = fft_length)
 
 # Calculate a more precise pixel clock from the measured harmonic
 fp_refined = (fc + offset) / harmonic_number
@@ -33,5 +34,5 @@ frames = reshape(z_aligned[1:frame_length * num_frames], xt, yt, num_frames)
 # Average each frame (Note: No abs. applied beacuase we need to keep phase)
 coherent_average = permutedims(dropdims(mean(frames; dims = 3); dims = 3))
 
-p = plot(iq_to_rgb(coherent_average); axis=false, size=(1600, 1050), title="Naive Coherent Averaging")
+p = plot(iq_to_rgb(coherent_average); axis=false, size=(1600, 1050), title="Naive Coherent Averaging with FFT Length = 2^$(Int(log2(fft_length)))")
 display(p)
