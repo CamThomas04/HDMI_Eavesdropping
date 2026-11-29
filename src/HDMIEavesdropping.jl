@@ -1,7 +1,6 @@
-# src/HDMIEavesdropping.jl
 module HDMIEavesdropping
 
-using DSP, FFTW, Statistics
+using DSP, FFTW, Statistics, Plots, Colors
 
 include("file_loader.jl")
 include("pixel_clock.jl")
