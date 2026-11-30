@@ -5,14 +5,15 @@ include(joinpath(@__DIR__, "../", "config.jl"))
 # Load the first data file
 z = load_iq(RECORDING_1);
 
-# Take the first 30 million samples for pixel clock estimation
-z_short = z[1:30_000_000]  
+# Take the first 50 million samples for pixel clock estimation
+z_short = z[1:50_000_000]  
 
 # Estimate fp
 fp_clean = estimate_pixel_clock_frequency(z_short, fs, xt, yt; nframes=20)[2]
 
 # Calculate the offest
-harmonic_number, offset = measure_harmonic_offset(z_short, fs, fc, fp_clean)
+fft_length = 2^25
+harmonic_number, offset = measure_harmonic_offset(z_short, fs, fc, fp_clean; fft_length = fft_length)
 
 # Calculate a more precise pixel clock from the measured harmonic
 fp_refined = (fc + offset) / harmonic_number

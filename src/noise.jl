@@ -16,6 +16,13 @@ function image_quality(img, ref)
     return cor(vec(img), vec(ref))
 end
 
+# Complex version of the above function
+function complex_quality(img, ref)
+    a = vec(img) .- mean(img)
+    b = vec(ref) .- mean(ref)
+    return abs(sum(conj.(a) .* b)) / sqrt(sum(abs2, a) * sum(abs2, b))
+end
+
 function quality_sweep(z_raw, ref, fs, xt, yt, snr_levels, num_frames_to_average_list; fp=nothing, start=nothing, runs=1, save_dir=nothing)
     results = []
 

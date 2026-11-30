@@ -32,7 +32,7 @@ frame_length = xt * yt
 frames = reshape(z_aligned[1:frame_length * num_frames], xt, yt, num_frames)
 
 # Average each frame (Note: No abs. applied beacuase we need to keep phase)
-coherent_average = permutedims(dropdims(mean(frames; dims = 3); dims = 3))
+coherent_image = permutedims(dropdims(mean(frames; dims = 3); dims = 3))
 
-p = plot(iq_to_rgb(coherent_average); axis=false, size=(1600, 1050), title="Naive Coherent Averaging with FFT Length = 2^$(Int(log2(fft_length)))")
+p = plot(iq_to_rgb(coherent_image); axis=false, size=(1600, 1050), title="Naive Coherent Averaging with FFT Length = 2^$(Int(log2(fft_length)))")
 display(p)

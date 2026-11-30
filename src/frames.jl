@@ -55,6 +55,16 @@ function average_frames(z, xt, yt, n; shift=(0, 0))
     return total ./ n
 end
 
+function coherent_average(z, xt, yt, num_frames)
+    frame_length = xt * yt
+
+    # Create 3D array of each frame
+    frames = reshape(z[1:frame_length * num_frames], xt, yt, num_frames)
+
+    # Average each frame (Note: No abs. applied beacuase we need to keep phase)
+    coherent_average = permutedims(dropdims(mean(frames; dims = 3); dims = 3))
+end
+
 function reconstruct(z_raw, fs, xt, yt, num_frames_to_average_list; fp=nothing, start=nothing)
     # Estimate Pixel Clock if it wasn't passed
     fp = isnothing(fp) ? estimate_pixel_clock_frequency(z_raw, fs, xt, yt; nframes=20)[2] : fp
