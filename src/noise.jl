@@ -45,3 +45,26 @@ function quality_sweep(z_raw, ref, fs, xt, yt, snr_levels, num_frames_to_average
     end
     return results
 end
+
+function coherent_quality_sweep(z_raw, ref, fs, fc, xt, yt, snr_levels, num_frames_to_average_list; fp=nothing, offset=nothing, start=nothing, runs=1, save_dir=nothing)
+    results = []
+
+    for (j, snr) in enumerate(snr_levels), run in 1:runs
+        # Add reproducible noise, and coherently reconstruct the images with varying averaging lengths
+        z_noisy = add_noise(z_raw, snr; rng=MersenneTwister(1000j + run))
+        imgs = reconstruct_coherent(z_noisy, fs, fc, xt, yt, num_frames_to_average_list; fp=fp, offset=offset, start=start)
+
+        # Add the image quality, and optionally save the images
+        for (n, img) in zip(num_frames_to_average_list, imgs)
+            q = complex_quality(img, ref)
+            push!(results, (snr, n, run, q))
+
+            if !isnothing(save_dir)
+                mkpath(save_dir)
+                p = plot(iq_to_rgb(img); size=(1600, 900), aspect_ratio=1, xlabel="Image quality: $(round(q, digits=3))", title="$snr dB, $n frames coherently averaged")
+                savefig(p, joinpath(save_dir, "coherent_$(snr)dB_$(n)frames_run$(run).png"))
+            end
+        end
+    end
+    return results
+end

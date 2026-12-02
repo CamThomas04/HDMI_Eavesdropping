@@ -77,3 +77,25 @@ function reconstruct(z_raw, fs, xt, yt, num_frames_to_average_list; fp=nothing, 
     # Return a matrix for every entry in the passed list
     return [average_frames(zt, xt, yt, n; shift=(0, 0)) for n in num_frames_to_average_list]
 end
+
+# Coherent Version of Above Function
+function reconstruct_coherent(z, fs, fc, xt, yt, num_frames_to_average_list; fp=nothing, start=nothing, offset=nothing)
+    # Estimate Pixel Clock if it wasn't passed
+    fp = isnothing(fp) ? estimate_pixel_clock_frequency(z, fs, xt, yt; nframes=20)[2] : fp
+
+    # Harmonic offset (supplied, or measured)
+    if isnothing(offset)
+        harmonic_number, offset = measure_harmonic_offset(z, fs, fc, fp; fft_length=2^25)
+        # Refines the pixel clock
+        fp = (fc + offset) / harmonic_number
+    end
+
+    # Resample
+    z_resampled = resample(unrotate(z, offset, fs), fp / fs)
+
+    # Truncate for alignment, if it wasn't passed
+    start = isnothing(start) ? find_frame_start(z_resampled, xt, yt) : start
+    zt = z_resampled[start:end]
+
+    return [coherent_average(zt, xt, yt, n) for n in num_frames_to_average_list]
+end

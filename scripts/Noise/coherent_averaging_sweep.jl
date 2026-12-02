@@ -15,29 +15,14 @@ fp_refined = (fc + offset) / harmonic_number
 
 zr_clean = resample(unrotate(z_short, offset, fs), fp_refined / fs)
 start_clean = find_frame_start(zr_clean, xt, yt)
-print("Start Clean: ", start_clean)
 reference = coherent_average(zr_clean[start_clean:end], xt, yt, 50)
 
 # Sweep Variables
 snr_levels = [5, 0, -5, -7.5, -10, -15, -20]
 num_frames_to_avg_options = [10, 20, 50]
 
-results = []
-for (j, snr) in enumerate(snr_levels)
-    z_noisy = add_noise(z_short, snr; rng=MersenneTwister(1000j + 1))
-    z_unrot = unrotate(z_noisy, offset, fs)
-    z_resampled = resample(z_unrot, fp_refined / fs)
-    z_aligned = z_resampled[start_clean:end]
-
-    for n in num_frames_to_avg_options
-        img = coherent_average(z_aligned, xt, yt, n)
-        q = complex_quality(img, reference)
-        push!(results, (snr, n, q))
-
-        p = plot(iq_to_rgb(img); size=(1600, 1050), title="Coherent Averaging w/ $snr dB of noise, $n frames", xaxis="Quality = $(round(q, digits=3))")
-        savefig(p, joinpath(@__DIR__, "../..", "Images/Coherent_Noise_Testing", "coherent_$(snr)_$n.png"))
-    end
-end
+coherent_oracle = coherent_quality_sweep(z_short, reference, fs, fc, xt, yt, snr_levels, num_frames_to_avg_options; fp=fp_refined, start=start_clean, offset=offset, runs = 3)
+coherent_pipeline = coherent_quality_sweep(z_short, reference, fs, fc, xt, yt, snr_levels, num_frames_to_avg_options; runs = 3)
 
 # Store results to avoid reruns
-jldsave(joinpath(@__DIR__, "../..", "Results", "coherent_noise_sweep.jld2"); results, snr_levels, num_frames_to_avg_options, fp_refined, start_clean)
+jldsave(joinpath(@__DIR__, "../..", "Results", "coherent_noise_sweep.jld2"); coherent_oracle, coherent_pipeline, snr_levels, num_frames_to_avg_options, fp_refined, start_clean)
