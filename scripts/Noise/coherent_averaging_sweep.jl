@@ -18,7 +18,7 @@ start_clean = find_frame_start(zr_clean, xt, yt)
 reference = coherent_average(zr_clean[start_clean:end], xt, yt, 50)
 
 # Sweep Variables
-snr_levels = [5, 0, -5, -7.5, -10, -15, -20]
+snr_levels = [5, 0, -5, -7.5, -10, -12.5, -15, -20]
 num_frames_to_avg_options = [10, 20, 50]
 
 coherent_oracle = coherent_quality_sweep(z_short, reference, fs, fc, xt, yt, snr_levels, num_frames_to_avg_options; fp=fp_refined, start=start_clean, offset=offset, runs = 3)
