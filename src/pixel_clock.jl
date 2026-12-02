@@ -1,17 +1,29 @@
 using DSP, Statistics, Polynomials
 
-function estimate_pixel_clock_frequency(z, fs, xt, yt; nframes = 4, nominal_rate = 60)
+function estimate_pixel_clock_frequency(z, fs, xt, yt; nframes = 4, nominal_rate = 60, abs_first = true)
     # Truncate to about nframes of samples
     N = nframes * round(Int, fs / nominal_rate)
 
-    # Compute Magnitude of the truncated signal
-    z_truncated = abs.(z[1:N])
+    if abs_first
+        # Compute Magnitude of the truncated signal
+        z_truncated = abs.(z[1:N])
 
-    # Subtract the mean to center the signal around zero
-    z_truncated .-= mean(z_truncated)
+        # Subtract the mean to center the signal around zero
+        z_truncated .-= mean(z_truncated)
 
-    # Compute Auto-Correlation of the truncated signal
-    R = xcorr(z_truncated)[N:end]
+        # Compute Auto-Correlation of the truncated signal
+        R = xcorr(z_truncated)[N:end]
+    else
+        # Truncate the signal and subtract the mean to center the signal around zero
+        z_truncated = z[1:N] .- mean(z[1:N])
+
+        # Compute Auto-Correlation of the truncated signal
+        R_complex = xcorr(z_truncated)
+
+        # Take the magnitude afer correlating
+        R = abs.(R_complex)[N:end]
+    end
+        
 
     # Search around 59-61 Hz window
     lo, hi = round(Int, fs / 61), round(Int, fs / 59)

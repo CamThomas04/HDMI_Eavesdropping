@@ -68,3 +68,28 @@ function coherent_quality_sweep(z_raw, ref, fs, fc, xt, yt, snr_levels, num_fram
     end
     return results
 end
+
+function ppm_error(f, f_ref)
+    return abs(f - f_ref) / f_ref * 1e6
+end
+
+function clock_error_sweep(z_raw, fs, xt, yt, snr_levels, nframes_options; num_runs=5, abs_first=true)
+    results = []
+
+    for nfo in nframes_options
+        for (j, snr_level) in enumerate(snr_levels)
+            runs = []
+            for i in 1:num_runs
+                # Add reproducible noise (same seed for each SNR/run pair, so both variants see identical noise)
+                z_noisy = add_noise(z_raw, snr_level; rng=MersenneTwister(1000j + i))
+                # Estimate fp
+                fp_estimated = estimate_pixel_clock_frequency(z_noisy, fs, xt, yt; nframes=nfo, abs_first=abs_first)[2]
+                push!(runs, fp_estimated)
+            end
+            # Store
+            push!(results, (nfo, snr_level, runs))
+        end
+    end
+
+    return results
+end
