@@ -1,11 +1,14 @@
 \documentclass[11pt]{article}
-\usepackage{a4wide,parskip,times}
+\usepackage{a4wide,parskip,times,graphicx,amsmath}
+\usepackage[labelfont=bf]{caption}
+
+\graphicspath{{Report_Figures/}}
 
 \begin{document}
 
 \centerline{\Large HDMI Video Cable Eavesdropping}
 \vspace{2em}
-\centerline{\Large \emph{An MPhil Digital Signal Processing Final Project}
+\centerline{\Large \emph{An MPhil Digital Signal Processing Final Project}}
 \vspace{2em}
 \centerline{\large C.B Thomas (\emph{cbt26}), Lucy Cavendish College}
 \vspace{1em}
@@ -25,106 +28,119 @@
 \textsl{Discuss the recordings used and their parameters, as well as the tools (Julia, DSP.jl, etc.) used to process the data. The goal is to ensure reproducibility of the results here.} 
 
 \section{Methodology (1200 words)}
+\subsection{Recording and Parameters}
 
-\textsl{
-    I began by loading the data from Recording 1. In order to convert the IQ data into an understandable raster image I began with resampling to $f_p$, while this was done using the resample function from the DSP.jl package, it's implementation merely applies a low-pass filter to remove the aliases caused by the original sampling, and then downsamples the data to the new sampling rate. After resampling and amplitude demodulating the signal the resulting raster image was sheared [Figure 1], as expected due to hardware variations. I implemented two mechansisms to correct for this. 
+\subsection{Resampling and Amplitude Demodulation}
+    To convert the IQ data into an understandable raster image I began with resampling to $f_p$ using the resample function from the DSP.jl package. This function uses an efficient polyphase FIR filter to change the sample rate, and that filter is a lowpass, so the conversion doesn't cause aliasing. After resampling and amplitude demodulating the signal the resulting raster image was sheared (Figure~\ref{fig_1}), as expected because the source's actual pixel clock differs from the nominal pixel clock. Two mechansisms were implementedto correct for this. 
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.9\textwidth]{resampled_amplitude_demodulated_image_fig1.png}
+        \caption{First frame reconstructed from the captured IQ recording after resampling to the nominal pixel clock frequency and amplitude demodulation. Each row corresponds to one horizontal line of the display.}
+        \label{fig_1}
+    \end{figure}
+
+    \subsection{Pixel-Clock Estimation}
     
-    The first was an empirical guess first by reducing the visible shear in the original frame, and then by fine-tuning the shear by replacing the bottom half of the image with the bottom half of the fifth frame iteratively guessing and improving performing a sort of binary search until the lines appeared vertical. [Figure 2]
+    The first was an empirical estimation. First by reducing the visible shear in the original frame with small variations in $f_p$, and then by fine-tuning the shear by replacing the bottom half of the first frame with the bottom half of the fifth frame,performing a sort of binary-like search on the pixel clock until lines appeared vertical (Figure~\ref{fig_2}).
 
-    The second method was to implement an approach that estimates the true pixel clock using autocorrelation. Because this recording is capturing the emissions from an HDMI cable carrying a single image, not a video, it perfectly mimics a periodic signal with noise. Therefore autocorrelation is the perfect tool to estimate exactly how many samples are in a single frame, as spikes in the autocorrelation will occur whenever the signal is aligned with itself [Figure 3]. [Note: The subspikes are a result of the image having self-similar patterns line-by-line, the futher away the line you compare with, the less prominent they become.] I then took the peak of the autocorrelation function and performed parabolic interpolation with its neighbours to estimate the true pixel clock.
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.9\textwidth]{empirical_alignment_fig2.png}
+        \caption{Frame reconstructed from the captured IQ recording after resampling to the nominal pixel clock frequency and amplitude demodulation, with the bottom half of the image replaced with the bottom half of the fifth frame. This was done to empirically align the frames and reduce shear.}
+        \label{fig_2}
+    \end{figure}
+
+    The second was to estimate the true pixel clock using autocorrelation. Because this recording is capturing emissions from an HDMI cable carrying a single image (as opposed to a video), it mimics a periodic signal with noise. Therefore, autocorrelation is a sensible tool to estimate how many samples are in a single frame. Spikes in the autocorrelation will occur whenever the signal is aligned with itself, at intervals of $1/f_v$, with subspikes at $1/f_h$ being the result of self-similar patterns line-by-line, the futher away the line you compare with, the less prominent they become (Figure~\ref{fig_3}). I then took the peak of the autocorrelation function and performed parabolic interpolation with its neighbours to estimate the true pixel clock. [ADD SOMETHING ABOUT ABS THEN AUTOCORR, also probably a forward reference to the results section where i discuss why i should have done autocorr before abs]
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.9\textwidth]{auto_correlation_fig3.png}
+        \caption{Auto-correlation function of the captured IQ recording, showing spikes at intervals of $1/f_v$ and subspikes at $1/f_h$.}
+        \label{fig_3}
+    \end{figure}
+
+    \subsection{Frame Alignment}
 
     The second immediately apparent issue was that frames were mis-aligned, as the recording from the Raspberry Pi was not triggered to start recording at the same time as the HDMI signal. I also implemented both an empirical and automated approach to correct for this.
 
     The empirical approach was simply to run a 2D circ-shift on the raster image, iterating similar to the pixel clock estimation, until the blanking intervals aligned with the bottom and right-hand-side of the image.
 
-    The automated approach invovled a two-pass circular cross-correlation algorithm to first find the first column and then the first row. This was done by creating a mask of the expected blanking intervals, and then performing a circular cross-correlation with the average of the first 10 frames. 
+    The automated approach invovled a two-pass circular cross-correlation algorithm to first find the first active column and then the first active row. This was done by creating a mask of the expected blanking intervals, and then performing a circular cross-correlation with the average of the first 10 frames. 
 
-    Several masks were tested. First, a mask that only masked the sync interval was tested, but this was found to be too small and did not provide enough information to find the correct alignment. Upon observing the column profile of the first 10 frames, it became obvious that the image noise was of the same magnitude as the sync period [Figure 5]. Two new methods were then tested, creating a tradeoff on how matching is done.
+    Several masks were tested. First, a mask that only masked the sync interval was tested, but this was found to be too small and did not provide enough information to find the correct alignment. Upon observing the column profile of the first 10 frames, it became obvious that the image noise was of the same magnitude as the sync period [Figure 5]. Two new masks were then tested, creating a tradeoff on how matching is done.
 
     The first was porch matching, which seems a natural selection given the column profile, but of course relies on the porches being a different brightness from the picture itself. This is clearly true in this example, but may not be true in general. The second was to match on the standard deviation of the sync region, which is a more general approach, but relies on the sync region being more uniform than the picture itself. However, several spikes in the sync plateau made this approach ineffective for this data set.
 
-    Finally, [Figure 6] shows a comparison of the average of the first 10 frames using empirical alignment and automated alignment, showing that the automated approach is able to align the frames more accurately than the empirical approach, producing readable text, compared to clear horizontal smudging that occurs using the empirical numbers.
+    Finally, [Figure 6] shows a comparison of the average of the first 10 frames using empirical alignment and clock and automated alignment and pixel clock, showing that the automated approach produces much more readable text, compared to clear horizontal smudging that occurs using the empirical numbers.
 
-    The next step was see how the automated approach held up under increased noise. The signal was taken and Gaussian noise was added at various levels to determine how much noise this methodology could withstand. 
+    The next step was see how the automated approach held up under increased noise. Gaussian noise was added to the signal at various levels to determine how much noise this methodology could withstand. 
 
-    It was estimated that approximate tolerance would be a clock error of approximately 1ppm / frame for the image to stay sharp. When averaging over n frames, the first and last picels will be approximately $0.42 \delta_{ppm} \cdot n$ apart. Therefore for the average to stay sharp, that spread should ideally stay below approximately one pixel.
+    It was estimated that approximate tolerance would be a clock error of approximately 1ppm would be tolerable. $800 \cdot 525 = 420{,}000$ pixels, so a 1 ppm clock error drifts 0.42 pixels per frame. When averaging over n frames, the first and last pixels will be approximately $0.42 \delta_{ppm} \cdot n$ apart. Therefore for the average to stay sharp, that spread should ideally stay below approximately one pixel.
 
-    $$ 0.42 \delta_{ppm} \cdot n \leq 1 \implies \frac{1}{0.42}ppm$$
+    $$ 0.42 \delta_{ppm} \cdot n \leq 1 \implies \delta_{ppm} \leq \frac{1}{0.42n}$$
 
-    Therefore thse averages were used as a baseline threshold for the maximum error that could be withstood at different averaging quantities.
+    Therefore these averages were used as a baseline threshold for the maximum error that could be withstood at different averaging quantities.
 
-    This was then swept across six different noise levels with five different clock frame window sizes. [Figure 7].
+    This was then swept across six different noise levels with three different clock frame window sizes [Figure 7]. As expected, computing the autocorrelation with a greater window was robust to more noise, but none appear to be intelligable by -15 dB SNR regardless of the number of frames that are averaged.
 
-    The next step was to generate a reference image from a clean no-noise run averaging over 50 frames to compare the output from the noisy runs. Image quality was then estimated through correlation with this very clear reference image. The conclusion was that a correlation of at least 0.65 was necessary to recover the text. [Figure 8a] shows an image just above this threshold, and [Figure 8b] shows one just below
+    The next step was to generate a reference image from a clean no-noise run averaging over 50 frames to compare the output from the noisy runs. Image quality was then estimated through correlation with this very clear reference image. A correlation of 0.65 was subjectively chosen as a threshold of readability through insepection. [Figure 8a] shows an image just above this threshold, and [Figure 8b] shows one just below
 
     Two separate experiments were then conducted with this baseline as the "successful recovery" benchmark:
 
-    The Oracle experiment computed the clock and alignment a single time, and then only measured how well the non-coherent averaging could recover the image assuming an attacker was given the pixel-clock and the frame offset.
+    The Oracle experiment computed the clock and alignment a single time, and then only measured how well the incoherent averaging could recover the image assuming an attacker was given the pixel-clock and the frame offset.
 
-    The Pipeline experiment re-computed the clock and alignment form the noisy signal every time. This better simulates the situation an attacker would be in when trying to eavesdrop, as it is unlikely they would have known the exacly pixel clock and alignment beforehand.
+    The Pipeline experiment re-computed the clock and alignment from the noisy signal every time. This better simulates the situation an attacker would be in when trying to eavesdrop, as it is unlikely they would have known the exact pixel clock and alignment beforehand.
 
     [Figure 9] compares these two experiments. Showing which noise levels and number of averaging frames are still capable of producing an image with readable text.
 
-    The final experiment was to plug the real part of the IQ signal into a red chanel, and the imaginary part into a green chanel, and plot the results. Not only does this generate a colour image, but it enables coherent averaging, assuming an adequately precise unrotation phasor can be generated.
+    The next stage was to plug the real part of the IQ signal into a red channel, and the imaginary part into a green channel, and plot the results.
 
-    The first step was to simply setup the iq_to_rgb function and plot the result. Expectedly, the image was quite noisy, although some of the general structure, in specific the blanking areas, can still be made out. Clear red, green, yellow, and black diagonal lines from the top left to the bottom right can be made out in the resuling image [Figure 10].
+    The first step was to simply setup the \texttt{iq\_to\_rgb} function and plot the result. Expectedly, the image was quite noisy, although some of the general structure, in specific the blanking areas, can still be made out. Clear red, green, yellow, and black diagonal lines from the top left to the bottom right can be made out in the resulting image [Figure 10].
 
-    The key issue is that the signal is not centred on a harmonic of the pixel clock. If the centre frequency is offset by $\Delta$ from $k f_p$, the phase of the baseband signal advances by $2\pi\Delta/f_p$ every pixel, sweeping through a full cycle every $f_p/|\Delta|$ pixels regardless of the signals content. Multiplying by $e^{-j 2\pi \Delta t}$ centres the signal exactly on $k f_p$. Because the transmitter generates the entire raster by counting pixel-clock cycles, the mixing phasor then completes a whole number of cycles per pixel, and therefore per line and per frame. Every pixel starts at the same phase, so the remaining phase variation reflects only the signals content, and the image becomes interpretable.
+    The key issue is that the signal is not centred on a harmonic of the pixel clock. If the centre frequency is offset by $\Delta$ from $k \cdot f_p$, the phase of the baseband signal advances by $2\pi\Delta/f_p$ every pixel, sweeping through a full cycle every $f_p/|\Delta|$ pixels regardless of the signals content. Multiplying by $e^{-j 2\pi \Delta t}$ centres the signal exactly on $k \cdot f_p$. Because the transmitter generates the entire raster by counting pixel-clock cycles, the mixing phasor then completes a whole number of cycles per pixel, and therefore per line and per frame. Every pixel starts at the same phase, so the remaining phase variation reflects only the signals content, and the image becomes interpretable.
 
-    Therfore a spectrogram of the signal was plotted to determine which multiples of the pixel clock lay within the passband of the recording [Figure 11]. There is clearly a strong signal at k = 14, and k = 13 is right on the transition band of the signal, so it makes the most sense to shift to centre the bassband on $14 \cdot f_p$.
+    To determine $\Delta$ a spectrogram of the signal was plotted [Figure 11]. k = 13 is right on the transition band of the recievers 40 MHz anti-aliasing, and k = 15 is clearly in it's stop band, so it makes the most sense to shift to centre the baseband on $14 \cdot f_p$ as there is clearly a strong signal at this frequency.
 
-    The following steps were then used to accurately shift to baseband
+    The following steps were then used to shift the fourteenth harmonic to baseband
 
     Step 1: Create a hi-res spectrum of the recording
 
-    Step 2: Predict the location of the harmonic by finding the nearest whole the centre frequency and the nearest whole number multiple of the pixel clock to the  centre frequency
+    Step 2: Predict the location of the harmonic by finding the nearest whole number multiple of the pixel clock
 
-    $$ \operatorname{round}(f_c / f_p) \cdot f_p - f_c$$
+    $$ \operatorname{round}(f_c / f_p) \cdot f_p - f_c $$
 
-    Step 3: Find the peak frequency bin within a specified search width. Check the area around the hypothesis for the highest true value
+    Step 3: Find the peak frequency bin within a specified search width as a way of checing the area around the hypothesis for the highest true value
 
     Step 4: Parabolic interpolation to find the fraction of a bin where the peak would be
 
     Step 5: Unrotate by multiplying by the calculated unrotation phasor to move the harmonic to 0Hz
 
-    $$\text{unrotation_phasor} = e^{frac{2 \pi -\Delta i}{fs}$$
+    $$ u[i] = e^{\frac{-j2 \pi \Delta i}{f_s}} $$
 
-    Step 6: Resample the unrotated signal and find the start pixel to align 
+    Step 6: Resample the unrotated signal and find the start pixel to align it
     
     After centreing the signal on the 14th harmonic of the pixel clock the structure of the image is much more clear [Figure 12]. 
 
-    The signal is now prepared for coherent aberaging. Since every frame now begins at the same phase, each pixel will ad constructively across frames, while noise, whose phase is random from frame-to-frame, will cancel.
+    The signal is now prepared for coherent averaging. Since every frame now begins at the same phase, evidenced by the blanking regions being a single colour, each pixel will add constructively across frames, while noise, whose phase is random from frame-to-frame, will fall as $1/N$.
 
     First though, the pixel clock estimate can be refined using the computed offset. Since the shifted signal is centred at $14 f_p$, a refined $f_p$ can be calculated with:
 
-    $$ f_p' = frac{fc + \Delta}{\operatorname{round}(f_c / f_p)} $$
+    $$ f_p' = \frac{f_c + \Delta}{\operatorname{round}(f_c / f_p)} $$
 
-    Then, unrotating, resampling, re-aligning, and averaging across frames results in a much clearer picture then non-coherent averaging, because the noise doesn't stack, it cancels. However, [Figure 13] shows the first attempt of coherently averaging 20 frames, which is clearly illegible.
+    Then, unrotating, resampling, re-aligning, and averaging across frames should result in a much clearer picture. However, [Figure 13] shows the first attempt at coherently averaging 20 frames, which is clearly unintelligable.
 
-    To explore what was causing this, relative phase was plotted against frame number. The resulting sawtooth pattern [Figure 14] is really just a straight line but wraps because phase is measured in $(-\pi, \pi]$. This plot shows a drift by approximately 1.5 rad/frame which explains the blurring in the averaged image.
+    To explore what was causing this, relative phase was plotted against frame number. The resulting sawtooth pattern [Figure 14] is really just a straight line wrapping around because phase is measured on $(-\pi, \pi]$. This plot shows a drift by approximately 1.5 rad/frame which explains the blurring in the averaged image.
 
-    This is caused by using an fft that was too small to capture the necessary resolution. Stretching in the time domain squishes in the frequency domain, meaning to increase our estimate of \Delta we simply need a longer fft window. Increasing the length from $2^20$ to $2^25$ increased the spectrogram frequency resolution enough to generate a very clear image [Figure 15]. The phase drift plot for this image shows a much smaller phase drift with the wandering being attributable to noise within the image and the small downward trend to still imperfect resolution [Figure 16].
+    This drift is caused by an fft size too small to capture the necessary resolution. Stretching in the time domain squishes in the frequency domain, meaning to increase the precision of the estimate of $\Delta$ we simply need a longer fft window. Bin width = $f_s / n$, where n is the length of the DFT. Increasing the length from $2^20$ to $2^25$ increased the spectrum frequency resolution from $f_s/2^{20} \approx 61$ Hz versus $f_s/2^{25} \approx 1.9$ Hz, enough to generate a very clear image [Figure 15]. The phase drift plot for this image shows a much smaller phase drift with the wandering being attributable to noise within the image and the small downward trend to still imperfect spectrum resolution [Figure 16]. This could be corrected per frame, by unrotating again at the end of every frame, to ensure each starts at the same phase.
     
-    This image is better than the incoherent averaging for two distinct reasons. Firstly, because the noise truly does average away, whereas averaging magnitudes induces a positive bias because $|z|$ is always positive. Secondly, because the phase adds contrast, the text and background differ in phase as well as strenght, allowing the text to come off as a dark red against a lime green background. The incoherent averaging only had the brighness difference to work with.
+    This image is better than the incoherent averaging for two distinct reasons. Firstly, because the noise truly does average away, whereas averaging magnitudes induces a positive bias because $|z|$ is always positive. Secondly, because the phase adds contrast, the text and background differ in phase as well as strength, allowing the text to come off as a dark red against a lime green background. Incoherent averaging only had the brighness difference to work with.
 
     The final step was to run the two noise experiments in the coherent averaging scenario to see if this method provides an attacker with a more noise-robust reproduction mechanism.
 
-    The Oracle and Pipeline experiments were run with some slight tweaks to adjust for complex correlation and other idiosyncracies between incoherent and coherent averaging. [Figure 17] shows the oracle is much more resistant to noise, while the pipeline matches the oracle, but falls off a cliff between -10 and -12.5 dB.
-    
-
-
-
-
-
-
-
-} 
-
-
+    The Oracle and Pipeline experiments were run with the metric altered to the magnitude of complex correlation [Figure 17] shows the oracle is much more resistant to noise than in incoherent averaging, while the pipeline matches the oracle until -10 dB, but falls off a cliff between -10 and -12.5 dB.
 
 \section{Results (800 words)}
-
-\textsl{
     Empirical Pixel Clock: 25.200049125000003 MHz
     Estimated Pixel Clock: 25.20006595329761 MHz
     Difference: 0.6677882858135376 ppm
@@ -136,8 +152,6 @@
     Number of Frames Necessary to Read the Text:
     Decipherable at 3
     Fully Legible at 5
-
-}
 
 \appendix
 

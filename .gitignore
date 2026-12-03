@@ -4,3 +4,23 @@ Images
 .vscode
 Playground.jl
 .DS_Store
+Report_Figures
+
+# LaTeX build files
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.synctex.gz
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.nav
+*.snm
+
+Report.pdf

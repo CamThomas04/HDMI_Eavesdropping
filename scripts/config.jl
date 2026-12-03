@@ -6,10 +6,10 @@ fs = 64e6
 # File string
 
 # Pixel Clock Frequency
-fp = 25.175e6
+fp_nom = 25.175e6
 
 # Empirical Correction Factor for Pixel Clock Frequency
-fp = 1.000995fp
+fp = 1.000995 * fp_nom
 
 # Frame Dimensions
 xt = 800

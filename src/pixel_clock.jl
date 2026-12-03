@@ -43,5 +43,5 @@ function estimate_pixel_clock_frequency(z, fs, xt, yt; nframes = 4, nominal_rate
     frame_rate = fs / peak_fine
     fp_estimated = frame_rate * xt * yt
 
-    return frame_rate, fp_estimated
+    return frame_rate, fp_estimated, R
 end
