@@ -23,7 +23,7 @@ function generate_image_quality_vs_noise_plot(data, snr_levels, num_frames_list;
     =#
 
     # Determine thereshold empirically from analyzing a bunch of runs
-    hline!(p, [threshold]; color=:gray, linestyle=:dash, label="readability threshold (0.65)")
+    hline!(p, [threshold]; color=:gray, linestyle=:dash, label="readability threshold ($threshold)")
     return p 
 end
 

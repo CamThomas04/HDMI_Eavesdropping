@@ -22,10 +22,9 @@ start_clean = find_frame_start(zr_clean, xt, yt; n=10)
 z_trunc_clean = zr_clean[start_clean:end]
 ref = average_frames(z_trunc_clean, xt, yt, 50; shift=(0,0))
 
-oracle = quality_sweep(z_short, ref, fs, xt, yt, snr_levels, num_frames_to_avg_options; fp=fp_refined, start=start_clean, runs=1, save_dir="Images/Noise_Testing")
-#=
+oracle = quality_sweep(z_short, ref, fs, xt, yt, snr_levels, num_frames_to_avg_options; fp=fp_refined, start=start_clean, runs=3)
+
 pipeline = quality_sweep(z_short, ref, fs, xt, yt, snr_levels, num_frames_to_avg_options; runs=3)
 
 # Store data cuz this takes forever to run
 jldsave(joinpath(@__DIR__, "../..", "Results", "noise_sweep.jld2"); oracle, pipeline, snr_levels, num_frames_to_avg_options, fp_refined, start_clean)
-=#

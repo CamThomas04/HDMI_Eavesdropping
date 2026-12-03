@@ -15,4 +15,6 @@ p2 = generate_image_quality_vs_noise_plot(pipeline, snr_levels, num_frames_to_av
 # margin to prevent axis labels getting clipped
 p = plot(p1, p2; layout=(1,2), size=(1400,500), margin = 5*Plots.mm)
 
+savefig(p, joinpath(@__DIR__, "../..", "Report_Figures", "coherent_noise_quality_sweep_fig14.png"))
+
 display(p)

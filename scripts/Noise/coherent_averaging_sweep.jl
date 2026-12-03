@@ -21,10 +21,8 @@ reference = coherent_average(zr_clean[start_clean:end], xt, yt, 50)
 snr_levels = [5, 0, -5, -7.5, -10, -12.5, -15, -20]
 num_frames_to_avg_options = [10, 20, 50]
 
-coherent_oracle = coherent_quality_sweep(z_short, reference, fs, fc, xt, yt, snr_levels, num_frames_to_avg_options; fp=fp_refined, start=start_clean, offset=offset, runs=1, save_dir="Images/Coherent_Noise_Testing")
-#=
+coherent_oracle = coherent_quality_sweep(z_short, reference, fs, fc, xt, yt, snr_levels, num_frames_to_avg_options; fp=fp_refined, start=start_clean, offset=offset, runs=3)
 coherent_pipeline = coherent_quality_sweep(z_short, reference, fs, fc, xt, yt, snr_levels, num_frames_to_avg_options; runs = 3)
 
 # Store results to avoid reruns
 jldsave(joinpath(@__DIR__, "../..", "Results", "coherent_noise_sweep.jld2"); coherent_oracle, coherent_pipeline, snr_levels, num_frames_to_avg_options, fp_refined, start_clean)
-=#
