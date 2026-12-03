@@ -18,10 +18,18 @@
 \end{abstract}
 
 \section{Introduction(300 words)}
+Electronic equipment can leak the information it processes through unintended radio emissions, known as compromising emanations. In 1985, van Eck published the first unclassified analysis of this risk for computer monitors, reconstructing screen content with a modified television set~\cite{vaneck1985}. Kuhn later showed experimentally that both cathode-ray tube and liquid-crystal displays are vulnerable~\cite{kuhn2003}, and that flat-panel displays driven by digital video links can be at least as vulnerable as their analogue predecessors~\cite{kuhn2004}. Digital interfaces such as HDMI are harder to attack, because their line encoding spreads each pixel over a much wider bandwidth~\cite{deeptempest2024}, but they still radiate.
 
-\textsl{Electromagnetic eavesdropping is a well-known phenomenon, and has been studied in the context of computer monitors and other electronic devices. } 
+This project asks how much of a screen's content a fully automated attacker, with no prior knowledge of the video timing, can recover from an HDMI cable's emissions, and what limits that recovery.
+
+Using a software-defined radio (SDR) recording centred at 350 MHz, the raster image is reconstructed using an automated pixel-clock estimation and frame alignment. Then, incoherent averaging of the signal's magnitude is compared with coherent averaging of the complex signal, after unrotating a harmonic of the pixel clock to 0 Hz. Finally, the robustness of both pipelines are tested by adding complex Gaussian noise.
+
+The fully automated pipeline produced a sharper image than careful manual tuning. At the recording's original SNR, preserving phase made the text legible from a single frame, compared with 3--5 frames for incoherent averaging. Coherent averaging was also considerably more robust to noise. Its robustness was ultimately limited by pixel-clock estimation, however, taking the magnitude after, rather than before, the autocorrelation lowered this limit down from $-10$ dB to $-12.5$ dB.
+
+Section~\ref{sec:background} covers the background, Section~\ref{sec:data} the data and tools, Section~\ref{sec:methodology} the methodology and Section~\ref{sec:results} the results. Section~\ref{sec:discussion} discusses the implications for an attacker.
 
 \section{Background (400 words)}
+\label{sec:background}
 \subsection{Raster Timing}
 
 \subsection{Harmonics}
@@ -32,11 +40,13 @@ Define: Unrotation and mixing
 \subsection{Incoherent vs. Coherent Averaging}
 
 \section{Data and Setup (200 words)}
+\label{sec:data}
 \textsl{Discuss the recordings used and their parameters, as well as the tools (Julia, DSP.jl, etc.) used to process the data. The goal is to ensure reproducibility of the results here.} 
 
 \subsection{Prior Work (?? maybe)}
 
 \section{Methodology (1200 words)}
+\label {sec:methodology}
 \subsection{Resampling and Amplitude Demodulation}
     To convert the IQ data into an understandable raster image I began with resampling to $f_p$ using the resample function from the DSP.jl package. This function uses an efficient polyphase FIR filter to change the sample rate, and that filter is a lowpass, so the conversion doesn't cause aliasing. After resampling and amplitude demodulating the signal the resulting raster image was sheared (Figure~\ref{fig_1}), as expected because the source's actual pixel clock differs from the nominal pixel clock. Two mechansisms were implementedto correct for this. 
 
@@ -204,6 +214,7 @@ Define: Unrotation and mixing
     \end{figure}
     
 \section{Results (800 words)}
+    \label{sec:results}
     \subsection{Evaluation Setup}
     In this section the automated approach is tested to see how it holds up under increased noise. Gaussian noise was added to the signal at various levels to determine how much noise this methodology could withstand. 
 
@@ -346,12 +357,16 @@ Define: Unrotation and mixing
     \end{figure}
 
     \section{Discussion}
-    \subsection{Summary}
-    3-4ish sentences
-    \subsection{What This Means for an Attacker}
-    \subsection{Limitations}
-    \subsection{Future Work}
+        \label{sec:discussion}
+        \subsection{Summary}
+        3-4ish sentences
+        \subsection{What This Means for an Attacker}
+        \subsection{Limitations}
+        \subsection{Future Work}
 
+\newpage
+\bibliographystyle{plain}
+\bibliography{refs}
 
 \appendix
 
