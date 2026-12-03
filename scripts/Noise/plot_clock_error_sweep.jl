@@ -14,4 +14,7 @@ p1 = generate_clock_error_sweep_plot(res_abs_first, fp_ref, snr_levels, nframes_
 p2 = generate_clock_error_sweep_plot(res_abs_after, fp_ref, snr_levels, nframes_options; title="Autocorrelation first then abs", legend=false, ylabel="")
 
 p = plot(p1, p2; layout=(1,2), size=(1400,500), margin=5*Plots.mm)
+
+savefig(p, joinpath(@__DIR__, "../..", "Report_Figures", "clock_error_sweep_fig15.png"))
+
 display(p)

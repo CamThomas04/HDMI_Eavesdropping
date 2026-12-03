@@ -45,13 +45,13 @@ function quality_sweep(z_raw, ref, fs, xt, yt, snr_levels, num_frames_to_average
     return results
 end
 
-function coherent_quality_sweep(z_raw, ref, fs, fc, xt, yt, snr_levels, num_frames_to_average_list; fp=nothing, offset=nothing, start=nothing, runs=1, save_dir=nothing)
+function coherent_quality_sweep(z_raw, ref, fs, fc, xt, yt, snr_levels, num_frames_to_average_list; fp=nothing, offset=nothing, start=nothing, runs=1, save_dir=nothing, abs_first = true)
     results = []
 
     for (j, snr) in enumerate(snr_levels), run in 1:runs
         # Add reproducible noise, and coherently reconstruct the images with varying averaging lengths
         z_noisy = add_noise(z_raw, snr; rng=MersenneTwister(1000j + run))
-        imgs = reconstruct_coherent(z_noisy, fs, fc, xt, yt, num_frames_to_average_list; fp=fp, offset=offset, start=start)
+        imgs = reconstruct_coherent(z_noisy, fs, fc, xt, yt, num_frames_to_average_list; fp=fp, offset=offset, start=start, abs_first = abs_first)
 
         # Add the image quality, and optionally save the images
         for (n, img) in zip(num_frames_to_average_list, imgs)

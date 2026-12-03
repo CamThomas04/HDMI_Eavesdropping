@@ -314,7 +314,7 @@ Define: Unrotation and mixing
 
     Next the same two experiments were run on the phase-preserving mechanism using coherent averaging to see if this method provides an attacker with a more noise-robust reproduction mechanism.
 
-    The Oracle and Pipeline experiments were run with the metric altered to the magnitude of complex correlation [Figure 17] shows the oracle is much more resistant to noise than in incoherent averaging, while the pipeline matches the oracle until -10 dB, but falls off a cliff between -10 and -12.5 dB.
+    The Oracle and Pipeline experiments were run with the metric altered to the magnitude of complex correlation. Figure~\ref{fig_14} shows the oracle is much more resistant to noise than in incoherent averaging, while the pipeline matches the oracle until -10 dB, but falls off a cliff between -10 and -12.5 dB.
 
     \begin{figure}[htbp]
         \centering
@@ -325,10 +325,25 @@ Define: Unrotation and mixing
 
     \subsection{Diagnosing the Cliff}
 
-    This was then swept across six different noise levels with three different clock frame window sizes [Figure 7]. As expected, computing the autocorrelation with a greater window was robust to more noise, but none appear to be intelligable by -15 dB SNR regardless of the number of frames that are averaged.
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.9\textwidth]{clock_error_sweep_fig15.png}
+        \caption{The left graph shows the pixel clock error when the absolute value is taken before the autocorrelation, while the right graph shows the pixel clock error when the absolute value is taken after the autocorrelation. The fall off to failure in the left graph is the same as the fall off to failure in the pipeline experiment, while the right graph shows that the pixel clock error is much more stable in high noise environments when the absolute value is taken after the autocorrelation.}
+        \label{fig_15}
+    \end{figure}
 
+    To investigate what was causing the cliff in the pipeline experiment for coherent averaging, the pixel clock and alignment estimates were plotted against noise level (Figure~\ref{fig_15}). The left graph shows the pixel clock error when the absolute value is taken before the autocorrelation, while the right graph shows the pixel clock error when the absolute value is taken after the autocorrelation. The fall off to failure in the left graph is the same as the fall off to failure in the pipeline experiment, while the right graph shows that the pixel clock error is much more stable in high noise environments when the absolute value is taken after the autocorrelation.
 
-    \subsection{The Fix}
+    To see if this mitigates the cliff, the pipeline experiment was re-run with the absolute value taken after the autocorrelation. The results are shown in Figure~\ref{fig_16}. The cliff is no longer present, and the pipeline experiment now matches the oracle experiment...
+
+   [EXPLAIN WHY THIS IS THE CASE]
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.9\textwidth]{coherent_noise_quality_sweep_autocorr_first_fig16.png}
+        \caption{This figure shows the results of the pipeline experiment for coherent averaging when the absolute value is taken after the autocorrelation. The cliff seen in Figure~\ref{fig_14} is no longer present, and the pipeline now maintains some correlation with the reference image even at -20 dB noise.}
+        \label{fig_16}
+    \end{figure}
 
     \section{Discussion}
     \subsection{Summary}

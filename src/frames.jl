@@ -79,9 +79,9 @@ function reconstruct(z_raw, fs, xt, yt, num_frames_to_average_list; fp=nothing, 
 end
 
 # Coherent Version of Above Function
-function reconstruct_coherent(z, fs, fc, xt, yt, num_frames_to_average_list; fp=nothing, start=nothing, offset=nothing)
+function reconstruct_coherent(z, fs, fc, xt, yt, num_frames_to_average_list; fp=nothing, start=nothing, offset=nothing, abs_first = true)
     # Estimate Pixel Clock if it wasn't passed
-    fp = isnothing(fp) ? estimate_pixel_clock_frequency(z, fs, xt, yt; nframes=20)[2] : fp
+    fp = isnothing(fp) ? estimate_pixel_clock_frequency(z, fs, xt, yt; nframes=20, abs_first = abs_first)[2] : fp
 
     # Harmonic offset (supplied, or measured)
     if isnothing(offset)
