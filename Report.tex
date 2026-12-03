@@ -62,13 +62,20 @@
 
     \subsection{Frame Alignment}
 
-    The second immediately apparent issue was that frames were mis-aligned, as the recording from the Raspberry Pi was not triggered to start recording at the same time as the HDMI signal. I also implemented both an empirical and automated approach to correct for this.
+    The second immediately apparent issue was that frames were misaligned, as the recording from the Raspberry Pi was not triggered to start recording at the same time as the HDMI signal. I also implemented both an empirical and automated approach to correct for this.
 
-    The empirical approach was simply to run a 2D circ-shift on the raster image, iterating similar to the pixel clock estimation, until the blanking intervals aligned with the bottom and right-hand-side of the image.
+    The empirical approach was simply to run a 2D circ-shift on the raster image, iterating similar to the pixel clock estimation, until the blanking intervals aligned with the bottom and right-hand-side of the image. (should I list the actual values here? I think so, but maybe in the results section)
 
     The automated approach invovled a two-pass circular cross-correlation algorithm to first find the first active column and then the first active row. This was done by creating a mask of the expected blanking intervals, and then performing a circular cross-correlation with the average of the first 10 frames. 
 
-    Several masks were tested. First, a mask that only masked the sync interval was tested, but this was found to be too small and did not provide enough information to find the correct alignment. Upon observing the column profile of the first 10 frames, it became obvious that the image noise was of the same magnitude as the sync period [Figure 5]. Two new masks were then tested, creating a tradeoff on how matching is done.
+    Several masks were tested. First, a mask that only masked the sync interval was tested, but this was found to be too small and did not provide enough information to find the correct alignment. Upon observing the column profile of the first 10 frames, it became obvious that the image noise was of the same magnitude as the sync period [Figure 4]. Two new masks were then tested, creating a tradeoff on how matching is done.
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.9\textwidth]{column_profile_fig4.png}
+        \caption{Column profile of the first 10 frames, showing the average pixel value for each column. The sync region is clearly visible as a plateau in the middle of the profile, but several spikes in this region make it difficult to use this region for alignment.}
+        \label{fig_4}
+    \end{figure}
 
     The first was porch matching, which seems a natural selection given the column profile, but of course relies on the porches being a different brightness from the picture itself. This is clearly true in this example, but may not be true in general. The second was to match on the standard deviation of the sync region, which is a more general approach, but relies on the sync region being more uniform than the picture itself. However, several spikes in the sync plateau made this approach ineffective for this data set.
 
