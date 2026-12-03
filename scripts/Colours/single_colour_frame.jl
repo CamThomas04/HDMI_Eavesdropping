@@ -1,5 +1,5 @@
 include(joinpath(@__DIR__, "../..", "src", "HDMIEavesdropping.jl"))
-using .HDMIEavesdropping, DSP, WAV, FFTW, Plots, Statistics
+using .HDMIEavesdropping, DSP, WAV, FFTW, Plots, Statistics, FileIO
 include(joinpath(@__DIR__, "../", "config.jl"))
 
 # Load the first data file
@@ -24,4 +24,7 @@ z_truncated = z_resampled[start:end]
 frame = permutedims(reshape(z_truncated[1:xt*yt], xt, yt))
 
 image = iq_to_rgb(frame)
+
+save("Report_Figures/phase_preserving_display_fig6.png", image)
+
 plot(image)

@@ -95,17 +95,31 @@
             \caption{Estimated, ($f_p = 2.5200066 \times 10^7$\,Hz)}
             \label{fig_5b}
         \end{subfigure}
-        \caption{(a) Manual tuning: empirical $f_p = 2.5200049 \times 10^7$\,Hz and hand-tuned alignment. (b) Automated: autocorrelation estimate $f_p = 2.5200066 \times 10^7$\,Hz and cross-correlation alignment. Both are incoherent averages of 10 frames.
+        \caption{(a) Manual tuning: empirical $f_p = 2.5200049 \times 10^7$\,Hz and hand-tuned alignment. (b) Automated: autocorrelation estimate $f_p = 2.5200066 \times 10^7$\,Hz and cross-correlation alignment. Both are incoherent averages of 10 frames.}
         \label{fig_5}
     \end{figure}
 
-    \subsection{Phase-Preserving Display & Unrotation}
+    \subsection{Phase-Preserving Display \& Unrotation}
 
-    The first step was to simply setup the \texttt{iq\_to\_rgb} function and plot the result. Expectedly, the image was quite noisy, although some of the general structure, in specific the blanking areas, can still be made out. Clear red, green, yellow, and black diagonal lines from the top left to the bottom right can be made out in the resulting image [Figure 10].
+    The first step of creating the phase-preserving display was to simply setup the \texttt{iq\_to\_rgb} function and plot the result, plugging the real part into the red channel and the imaginary part into the green channel. Expectedly, the resulting image was quite noisy, although some of the general structure, in specific the blanking areas, can still be made out. Clear red, green, yellow, and black diagonal lines from the top left to the bottom right can be made out in the resulting image (Figure~\ref{fig_6}).
+
+     \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.9\textwidth]{phase_preserving_display_fig6.png}
+        \caption{Phase-preserving display of the first frame reconstructed from the captured IQ recording after resampling to the nominal pixel clock frequency and amplitude demodulation. The red channel corresponds to the real part of the signal, and the green channel corresponds to the imaginary part. The blue channel is set to zero.}
+        \label{fig_6}
+    \end{figure}
 
     The key issue is that the signal is not centred on a harmonic of the pixel clock. If the centre frequency is offset by $\Delta$ from $k \cdot f_p$, the phase of the baseband signal advances by $2\pi\Delta/f_p$ every pixel, sweeping through a full cycle every $f_p/|\Delta|$ pixels regardless of the signals content. Multiplying by $e^{-j 2\pi \Delta t}$ centres the signal exactly on $k \cdot f_p$. Because the transmitter generates the entire raster by counting pixel-clock cycles, the mixing phasor then completes a whole number of cycles per pixel, and therefore per line and per frame. Every pixel starts at the same phase, so the remaining phase variation reflects only the signals content, and the image becomes interpretable.
 
-    To determine $\Delta$ a spectrogram of the signal was plotted [Figure 11]. k = 13 is right on the transition band of the recievers 40 MHz anti-aliasing, and k = 15 is clearly in it's stop band, so it makes the most sense to shift to centre the baseband on $14 \cdot f_p$ as there is clearly a strong signal at this frequency.
+    To determine k a spectrogram of the signal was plotted (Figure~\ref{fig_7}). k = 13 is right on the transition band of the recievers 40 MHz anti-aliasing, and k = 15 is clearly in it's stop band, so it makes the most sense to shift to centre the baseband on $14 \cdot f_p$ as there is clearly a strong signal at this frequency.
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.9\textwidth]{spectrogram_fig7.png}
+        \caption{Spectrogram of the captured IQ recording, showing the harmonics of the pixel clock. The 14th harmonic is clearly visible and is chosen as the centre frequency for unrotation.}
+        \label{fig_7}
+    \end{figure}
 
     The following steps were then used to shift the fourteenth harmonic to baseband
 
@@ -127,6 +141,15 @@
     
     After centreing the signal on the 14th harmonic of the pixel clock the structure of the image is much more clear [Figure 12]. 
 
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.9\textwidth]{single_unrotated_frame_fig8.png}
+        \caption{Unrotated phase-preserving display of the first frame}
+        \label{fig_8}
+    \end{figure}
+
+    \subsection{Coherent Averaging \& Pixel Clock Refinement}
+
     The signal is now prepared for coherent averaging. Since every frame now begins at the same phase, evidenced by the blanking regions being a single colour, each pixel will add constructively across frames, while noise, whose phase is random from frame-to-frame, will fall as $1/N$.
 
     First though, the pixel clock estimate can be refined using the computed offset. Since the shifted signal is centred at $14 f_p$, a refined $f_p$ can be calculated with:
@@ -139,11 +162,7 @@
 
     This drift is caused by an fft size too small to capture the necessary resolution. Stretching in the time domain squishes in the frequency domain, meaning to increase the precision of the estimate of $\Delta$ we simply need a longer fft window. Bin width = $f_s / n$, where n is the length of the DFT. Increasing the length from $2^20$ to $2^25$ increased the spectrum frequency resolution from $f_s/2^{20} \approx 61$ Hz versus $f_s/2^{25} \approx 1.9$ Hz, enough to generate a very clear image [Figure 15]. The phase drift plot for this image shows a much smaller phase drift with the wandering being attributable to noise within the image and the small downward trend to still imperfect spectrum resolution [Figure 16]. This could be corrected per frame, by unrotating again at the end of every frame, to ensure each starts at the same phase.
     
-    This image is better than the incoherent averaging for two distinct reasons. Firstly, because the noise truly does average away, whereas averaging magnitudes induces a positive bias because $|z|$ is always positive. Secondly, because the phase adds contrast, the text and background differ in phase as well as strength, allowing the text to come off as a dark red against a lime green background. Incoherent averaging only had the brighness difference to work with.
-
-    The final step was to run the two noise experiments in the coherent averaging scenario to see if this method provides an attacker with a more noise-robust reproduction mechanism.
-
-    The Oracle and Pipeline experiments were run with the metric altered to the magnitude of complex correlation [Figure 17] shows the oracle is much more resistant to noise than in incoherent averaging, while the pipeline matches the oracle until -10 dB, but falls off a cliff between -10 and -12.5 dB.
+  
 
 \section{Results (800 words)}
     Empirical Pixel Clock: 25.200049125000003 MHz
@@ -158,7 +177,7 @@
     Decipherable at 3
     Fully Legible at 5
 
-      The next step was see how the automated approach held up under increased noise. Gaussian noise was added to the signal at various levels to determine how much noise this methodology could withstand. 
+    The next step was see how the automated approach held up under increased noise. Gaussian noise was added to the signal at various levels to determine how much noise this methodology could withstand. 
 
     It was estimated that approximate tolerance would be a clock error of approximately 1ppm would be tolerable. $800 \cdot 525 = 420{,}000$ pixels, so a 1 ppm clock error drifts 0.42 pixels per frame. When averaging over n frames, the first and last pixels will be approximately $0.42 \delta_{ppm} \cdot n$ apart. Therefore for the average to stay sharp, that spread should ideally stay below approximately one pixel.
 
@@ -179,6 +198,12 @@
     [Figure 9] compares these two experiments. Showing which noise levels and number of averaging frames are still capable of producing an image with readable text.
 
     The next stage was to plug the real part of the IQ signal into a red channel, and the imaginary part into a green channel, and plot the results.
+
+      This image is better than the incoherent averaging for two distinct reasons. Firstly, because the noise truly does average away, whereas averaging magnitudes induces a positive bias because $|z|$ is always positive. Secondly, because the phase adds contrast, the text and background differ in phase as well as strength, allowing the text to come off as a dark red against a lime green background. Incoherent averaging only had the brighness difference to work with.
+
+    The final step was to run the two noise experiments in the coherent averaging scenario to see if this method provides an attacker with a more noise-robust reproduction mechanism.
+
+    The Oracle and Pipeline experiments were run with the metric altered to the magnitude of complex correlation [Figure 17] shows the oracle is much more resistant to noise than in incoherent averaging, while the pipeline matches the oracle until -10 dB, but falls off a cliff between -10 and -12.5 dB.
 
 \appendix
 

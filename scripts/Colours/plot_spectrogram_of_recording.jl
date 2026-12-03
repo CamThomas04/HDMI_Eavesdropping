@@ -22,7 +22,7 @@ P = fftshift(power(S), 1)
 P ./= maximum(P)
 
 # Plot a logarithmic spectrogram
-p = heatmap(time(S) .* 1e3, f, pow2db.(P); clims=(-60, 0), xlabel="Time (ms)", ylabel="MHz from fc", colorbar_title="dB", title="Spectrogram of IQ recording", legend=false)
+p = heatmap(time(S) .* 1e3, f, pow2db.(P); clims=(-60, 0), xlabel="Time (ms)", ylabel="MHz from fc", colorbar_title="dB", legend=false)
 
 # Find harmonics in the baseband window
 ks = ceil(Int, (fc - fs/2) / fp_clean) : floor(Int, (fc + fs/2) / fp_clean)
@@ -30,10 +30,14 @@ ks = ceil(Int, (fc - fs/2) / fp_clean) : floor(Int, (fc + fs/2) / fp_clean)
 # Baseband positions in MHz
 hs = (ks .* fp_clean .- fc) ./ 1e6
 
+
 # Horizontal dotted lines at harmonics of the pixel clock
 hline!(hs; color=:white, linestyle=:dash, alpha=0.6, label="")
 for (k, h) in zip(ks, hs)
     annotate!(1, h + 1.5, text("k = $k", 9, :white, :left))
 end
+
+
+savefig(p, "Report_Figures/spectrogram_fig7.png")
 
 display(p)
