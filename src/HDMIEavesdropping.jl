@@ -1,6 +1,6 @@
 module HDMIEavesdropping
 
-using DSP, FFTW, Statistics, Plots, Colors
+using DSP, FFTW, Statistics, Plots, Colors, ImageIO, FileIO
 
 include("file_loader.jl")
 include("pixel_clock.jl")

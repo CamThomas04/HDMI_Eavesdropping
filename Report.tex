@@ -1,5 +1,5 @@
 \documentclass[11pt]{article}
-\usepackage{a4wide,parskip,times,graphicx,amsmath, subcaption}
+\usepackage{a4wide,parskip,times,graphicx,amsmath, subcaption, booktabs}
 \usepackage[labelfont=bf]{caption}
 
 \graphicspath{{Report_Figures/}}
@@ -205,16 +205,75 @@ Define: Unrotation and mixing
     
 \section{Results (800 words)}
     \subsection{Evaluation Setup}
+    In this section the automated approach is tested to see how it holds up under increased noise. Gaussian noise was added to the signal at various levels to determine how much noise this methodology could withstand. 
+
+    It was estimated that a clock error of approximately 1ppm would be tolerable. $800 \cdot 525 = 420{,}000$ pixels, so a 1 ppm clock error drifts 0.42 pixels per frame. When averaging over n frames, the first and last pixels will be approximately $0.42 \delta_{ppm} \cdot n$ apart. Therefore for the average to stay sharp, that spread should ideally stay below approximately one pixel.
+
+    $$ 0.42 \delta_{ppm} \cdot n \leq 1 \implies \delta_{ppm} \leq \frac{1}{0.42n}$$
+
+    Therefore these numbers were used as a baseline threshold for the maximum error that could be withstood at different averaging frame counts.
+
+    The next step was to generate a reference image from a clean no-noise run averaging over 50 frames using the refined harmonic pixel clock $(f_p')$. Image quality was then estimated through correlation with this reference image. 
+    
+    A correlation of 0.6 was subjectively chosen as a threshold of readability through insepection in both the coherent and incoherent cases, although thhere is no specific reason to believe they should be the same. Figure~\ref{fig_11} shows examples of images that were just above and just below this threshold for both coherent and incoherent averaging.
+
+    \begin{figure}[t]
+        \centering
+
+        \begin{subfigure}{0.49\linewidth}
+            \includegraphics[width=\linewidth]{Report_Figures/-5.0dB_10frames_run1_quality0.52_fig11a.png}
+            \caption{Correlation = 0.52}
+            \label{fig_11a}
+        \end{subfigure}\hfill
+        \begin{subfigure}{0.49\linewidth}
+            \includegraphics[width=\linewidth]
+            {Report_Figures/-5.0dB_20frames_run1_quality0.653_fig11b.png}
+            \caption{Correlation = 0.653}
+            \label{fig_11b}
+        \end{subfigure}
+
+        \begin{subfigure}{0.49\linewidth}
+            \includegraphics[width=\linewidth]{Report_Figures/coherent_-15.0dB_50frames_run1_quality0.561_fig11c.png}
+            \caption{Correlation = 0.561}
+            \label{fig_11c}
+        \end{subfigure}\hfill
+        \begin{subfigure}{0.49\linewidth}
+            \includegraphics[width=\linewidth]
+            {Report_Figures/coherent_-12.5dB_20frames_run1_quality0.638_fig11d.png}
+            \caption{Correlation = 0.638}
+            \label{fig_11d}
+        \end{subfigure}
+        
+        \caption{(a) Example from the oracle experiment with incoherent averaging, noise = -5.0 dB, frames = 10. (b) Example from the oracle experiment with incoherent averaging, noise = -5.0 dB, frames = 20. (c) Example from the oracle experiment with coherent averaging, noise = -15.0 dB, frames = 50. (d) Example from the oracle experiment with coherent averaging, noise = -12.5 dB, frames = 20.}
+        \label{fig_11}
+    \end{figure}
+
+    Two separate experiments were then conducted with this baseline as the "successful recovery" benchmark:
+
+    The Oracle experiment computed the clock and alignment a single time, and then only measured how well the incoherent averaging could recover the image assuming an attacker was given the pixel-clock and the frame offset.
+
+    The Pipeline experiment re-computed the clock and alignment from the noisy signal every time. This better simulates the situation an attacker would be in when trying to eavesdrop, as it is unlikely they would have known the exact pixel clock and alignment beforehand.
+
     \subsection{Pixel Clock Estimates}
-    Empirical Pixel Clock: 25.200049125000003 MHz
-    Autocorrelation Estimated Pixel Clock: 25.20006595329761 MHz
-    Refined Harmonic Pixel Clock: 2.520006767304448e7 Hz
 
-    $\Delta$ = 
+    \begin{table}[h]
+        \centering
+        \caption{Pixel-clock estimates with the error of each relative to the harmonic-refined clock $f'_p$.}
+        \label{tab:fp_estimates}
+        \begin{tabular}{lcr}
+            \toprule
+            Estimate            & $f_p$ (Hz)    & Error vs $f'_p$ (ppm) \\
+            \midrule
+            Empirical           & 25{,}200{,}049 & $-0.74$              \\
+            Autocorrelation     & 25{,}200{,}066 & $-0.07$              \\
+            Harmonic-refined    & 25{,}200{,}068 & -        \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
 
-    Manual Alignment:
-    Started with from a single frame 1.001
-    Then found 1.000995 from using a top half from frame one and a bottom half from frame 5
+    The empirical values 0.74 ppm error implies $0.42 \cdot 0.74 \cdot 10 \approx 3$ pixels of drift over 10 frames, which explains the smudging in Figure~\ref{fig_5a}. 
+
+    The autocorrelation estimate of 0.06 indicates the floor we can expect to achieve with this methodology.
 
     \subsection{Coherent \& Incoherent Averaging at Signals SNR}
 
@@ -228,23 +287,7 @@ Define: Unrotation and mixing
 
     \subsection{Robustness: Incoherent Averaging}
 
-    The next step was to see how the automated approach held up under increased noise. Gaussian noise was added to the signal at various levels to determine how much noise this methodology could withstand. 
 
-    It was estimated that approximate tolerance would be a clock error of approximately 1ppm would be tolerable. $800 \cdot 525 = 420{,}000$ pixels, so a 1 ppm clock error drifts 0.42 pixels per frame. When averaging over n frames, the first and last pixels will be approximately $0.42 \delta_{ppm} \cdot n$ apart. Therefore for the average to stay sharp, that spread should ideally stay below approximately one pixel.
-
-    $$ 0.42 \delta_{ppm} \cdot n \leq 1 \implies \delta_{ppm} \leq \frac{1}{0.42n}$$
-
-    Therefore these averages were used as a baseline threshold for the maximum error that could be withstood at different averaging quantities.
-
-    This was then swept across six different noise levels with three different clock frame window sizes [Figure 7]. As expected, computing the autocorrelation with a greater window was robust to more noise, but none appear to be intelligable by -15 dB SNR regardless of the number of frames that are averaged.
-
-    The next step was to generate a reference image from a clean no-noise run averaging over 50 frames to compare the output from the noisy runs. Image quality was then estimated through correlation with this very clear reference image. A correlation of 0.65 was subjectively chosen as a threshold of readability through insepection. [Figure 8a] shows an image just above this threshold, and [Figure 8b] shows one just below
-
-    Two separate experiments were then conducted with this baseline as the "successful recovery" benchmark:
-
-    The Oracle experiment computed the clock and alignment a single time, and then only measured how well the incoherent averaging could recover the image assuming an attacker was given the pixel-clock and the frame offset.
-
-    The Pipeline experiment re-computed the clock and alignment from the noisy signal every time. This better simulates the situation an attacker would be in when trying to eavesdrop, as it is unlikely they would have known the exact pixel clock and alignment beforehand.
 
     [Figure 9] compares these two experiments. Showing which noise levels and number of averaging frames are still capable of producing an image with readable text.
 
@@ -258,6 +301,9 @@ Define: Unrotation and mixing
 
     \subsection{Diagnosing the Cliff}
 
+    This was then swept across six different noise levels with three different clock frame window sizes [Figure 7]. As expected, computing the autocorrelation with a greater window was robust to more noise, but none appear to be intelligable by -15 dB SNR regardless of the number of frames that are averaged.
+
+
     \subsection{The Fix}
 
     \section{Discussion}
@@ -267,7 +313,6 @@ Define: Unrotation and mixing
     \subsection{Limitations}
     \subsection{Future Work}
 
-    \References
 
 \appendix
 

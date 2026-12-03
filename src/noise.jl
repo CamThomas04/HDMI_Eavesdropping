@@ -38,8 +38,7 @@ function quality_sweep(z_raw, ref, fs, xt, yt, snr_levels, num_frames_to_average
 
             if !isnothing(save_dir)
                 mkpath(save_dir)
-                hm = heatmap(img; color=:grays, yflip=true, size=(1600, 900), aspect_ratio=1, xlabel="Image quality: $(round(q, digits=3))", title="$snr dB, $n frames averaged")
-                savefig(hm, joinpath(save_dir, "$(snr)dB_$(n)frames_run$(run).png"))
+                save(joinpath(save_dir, "$(snr)dB_$(n)frames_run$(run)_quality$(round(q, digits=3)).png"), to_gray(img))
             end
         end
     end
@@ -61,8 +60,7 @@ function coherent_quality_sweep(z_raw, ref, fs, fc, xt, yt, snr_levels, num_fram
 
             if !isnothing(save_dir)
                 mkpath(save_dir)
-                p = plot(iq_to_rgb(img); size=(1600, 900), aspect_ratio=1, xlabel="Image quality: $(round(q, digits=3))", title="$snr dB, $n frames coherently averaged")
-                savefig(p, joinpath(save_dir, "coherent_$(snr)dB_$(n)frames_run$(run).png"))
+                save(joinpath(save_dir, "coherent_$(snr)dB_$(n)frames_run$(run)_quality$(round(q, digits=3)).png"), iq_to_rgb(img))
             end
         end
     end
