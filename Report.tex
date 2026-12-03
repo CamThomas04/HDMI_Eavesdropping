@@ -21,15 +21,22 @@
 
 \textsl{Electromagnetic eavesdropping is a well-known phenomenon, and has been studied in the context of computer monitors and other electronic devices. This project investigates the possibility of eavesdropping on HDMI video cables, which are commonly used to transmit high-definition video signals. The goal is to determine first, whether it is possible to reconstruct the video signal from the electromagnetic emissions of an HDMI cable, and second to what extent the quality of the reconstructed signal can be improved through signal processing techniques learned throughout the course.} 
 
-\section{Background (600 words)}
-\textsl{Put a bunch of theory here.} 
+\section{Background (400 words)}
+\subsection{Raster Timing}
+
+\subsection{Harmonics}
+
+\subsection{IQ Sampling \& Frequency Shifting}
+Define: Unrotation and mixing
+
+\subsection{Incoherent vs. Coherent Averaging}
 
 \section{Data and Setup (200 words)}
 \textsl{Discuss the recordings used and their parameters, as well as the tools (Julia, DSP.jl, etc.) used to process the data. The goal is to ensure reproducibility of the results here.} 
 
-\section{Methodology (1200 words)}
-\subsection{Recording and Parameters}
+\subsection{Prior Work (?? maybe)}
 
+\section{Methodology (1200 words)}
 \subsection{Resampling and Amplitude Demodulation}
     To convert the IQ data into an understandable raster image I began with resampling to $f_p$ using the resample function from the DSP.jl package. This function uses an efficient polyphase FIR filter to change the sample rate, and that filter is a lowpass, so the conversion doesn't cause aliasing. After resampling and amplitude demodulating the signal the resulting raster image was sheared (Figure~\ref{fig_1}), as expected because the source's actual pixel clock differs from the nominal pixel clock. Two mechansisms were implementedto correct for this. 
 
@@ -56,7 +63,7 @@
     \begin{figure}[htbp]
         \centering
         \includegraphics[width=0.9\textwidth]{auto_correlation_fig3.png}
-        \caption{Auto-correlation function of the captured IQ recording, showing spikes at intervals of $1/f_v$ and subspikes at $1/f_h$.}
+        \caption{Auto-correlation function of $|z|$, showing a peak at $1/f_v$ and subpeaks at $1/f_h$ intervals.}
         \label{fig_3}
     \end{figure}
 
@@ -64,7 +71,7 @@
 
     The second immediately apparent issue was that frames were misaligned, as the recording from the Raspberry Pi was not triggered to start recording at the same time as the HDMI signal. I also implemented both an empirical and automated approach to correct for this.
 
-    The empirical approach was simply to run a 2D circ-shift on the raster image, iterating similar to the pixel clock estimation, until the blanking intervals aligned with the bottom and right-hand-side of the image. (should I list the actual values here? I think so, but maybe in the results section)
+    The empirical approach was simply to run a 2D circ-shift on the raster image, iterating similar to the pixel clock estimation, until the blanking intervals aligned with the bottom and right-hand-side of the image. A shift of (195,215) rows and columns was found empirically to be the best alignment.
 
     The automated approach invovled a two-pass circular cross-correlation algorithm to first find the first active column and then the first active row. This was done by creating a mask of the expected blanking intervals, and then performing a circular cross-correlation with the average of the first 10 frames. 
 
@@ -77,7 +84,7 @@
         \label{fig_4}
     \end{figure}
 
-    The first was porch matching, which seems a natural selection given the column profile, but of course relies on the porches being a different brightness from the picture itself. This is clearly true in this example, but may not be true in general. The second was to match on the standard deviation of the sync region, which is a more general approach, but relies on the sync region being more uniform than the picture itself. However, several spikes in the sync plateau made this approach ineffective for this data set.
+    The first was porch matching, which seems a natural selection given the column profile, but of course relies on the porches being a different brightness from the picture itself. This is clearly true in this example, but may not be true in general. The second was to match on the standard deviation of the sync region, which is a more general approach, but relies on the sync region being more uniform than the picture itself. However, several spikes in the sync plateau made this approach ineffective for this data set. The former approach was used for the results presented in this report, but the latter approach may be more effective in other scenarios.
 
     \subsection{Incoherent Averaging}
 
@@ -106,7 +113,7 @@
      \begin{figure}[htbp]
         \centering
         \includegraphics[width=0.9\textwidth]{phase_preserving_display_fig6.png}
-        \caption{Phase-preserving display of the first frame reconstructed from the captured IQ recording after resampling to the nominal pixel clock frequency and amplitude demodulation. The red channel corresponds to the real part of the signal, and the green channel corresponds to the imaginary part. The blue channel is set to zero.}
+        \caption{Phase-preserving display of the first frame reconstructed from the captured IQ recording after resampling to the nominal pixel clock frequency. The red channel corresponds to the real part of the signal, and the green channel corresponds to the imaginary part. The blue channel is set to zero.}
         \label{fig_6}
     \end{figure}
 
@@ -152,42 +159,44 @@
 
     The signal is now prepared for coherent averaging. Since every frame now begins at the same phase, evidenced by the blanking regions being a single colour, each pixel will add constructively across frames, while noise, whose phase is random from frame-to-frame, will fall as $1/N$.
 
-    First though, the pixel clock estimate can be refined using the computed offset. Since the shifted signal is centred at $14 f_p$, a refined $f_p$ can be calculated with:
+    First though, the pixel clock estimate can be refined using the computed offset. A 1 ppm error in $f_p$ becomes about 350 Hz at $14f_p$, which is about 6 phase cycles per frame. Coherent averaging therefore needs roughly 0.02 ppm or better. 
+    
+    Since the shifted signal is centred at $14 f_p$, a refined $f_p$ can be calculated with:
 
     $$ f_p' = \frac{f_c + \Delta}{\operatorname{round}(f_c / f_p)} $$
 
     Then, unrotating, resampling, re-aligning, and averaging across frames should result in a much clearer picture. However, Figure~\ref{fig_9a} shows the first attempt at coherently averaging 20 frames, which is clearly unintelligable.
 
-    To explore what was causing this, relative phase was plotted against frame number. The resulting sawtooth pattern Figure~\ref{fig_9b} is really just a straight line wrapping around because phase is measured on $(-\pi, \pi]$. This plot shows a drift by approximately 1.5 rad/frame which explains the blurring in the averaged image.
+    To explore what was causing this, relative phase was plotted against frame number. The resulting sawtooth pattern Figure~\ref{fig_9b} is really just a straight line wrapping around because phase is measured on $(-\pi, \pi]$. This plot shows a drift by approximately 1.5 rad/frame which explains the blurring in the averaged image. The drift corresponds to $1.5 \times 60/2\pi \approx 14$ Hz, which is consistent with the 61Hz bins, as the parabolic interpolation is imperfect.
 
     \begin{figure}[t]
         \centering
         \begin{subfigure}{0.49\linewidth}
             \includegraphics[width=\linewidth]{Report_Figures/short_coherent_averaging_fig9a.png}
-            \caption{Coherent Averaging}
+            \caption{Coherent Averaging, FFT length = $2^{20}$}
             \label{fig_9a}
         \end{subfigure}\hfill
         \begin{subfigure}{0.49\linewidth}
             \includegraphics[width=\linewidth]{Report_Figures/short_phase_drift_fig9b.png}
-            \caption{Phase Drift}
+            \caption{Phase Drift, FFT length = $2^{20}$}
             \label{fig_9b}
         \end{subfigure}
-        \caption{(a) Coherent averaging of 20 frames after unrotation, resampling, and alignment. (b) Phase drift plot showing the relative phase of each frame compared to the first frame. The sawtooth pattern is from the wrapping around of the phase, and the drift is due to a slow change in phase over time.}
+        \caption{(a) Coherent averaging of 20 frames after unrotation, resampling, and alignment. (b) Phase drift plot showing the relative phase of each frame compared to the first frame. The sawtooth pattern is from the wrapping around of the phase, and the drift is due to residual error in $\Delta$.}
         \label{fig_9}
     \end{figure}
 
-    This drift is caused by an fft size too small to capture the necessary resolution. Stretching in the time domain squishes in the frequency domain, meaning to increase the precision of the estimate of $\Delta$ we simply need a longer fft window. Bin width = $f_s / n$, where n is the length of the DFT. Increasing the length from $2^20$ to $2^25$ increased the spectrum frequency resolution from $f_s/2^{20} \approx 61$ Hz versus $f_s/2^{25} \approx 1.9$ Hz, enough to generate a very clear image [Figure 15]. The phase drift plot for this image shows a much smaller phase drift with the wandering being attributable to noise within the image and the small downward trend to still imperfect spectrum resolution [Figure 16]. This could be corrected per frame, by unrotating again at the end of every frame, to ensure each starts at the same phase.
+    This drift is caused by an fft size too small to capture the necessary resolution. Stretching in the time domain squishes in the frequency domain, meaning to increase the precision of the estimate of $\Delta$ we simply need a longer fft window. Bin width = $f_s / n$, where n is the length of the DFT. Increasing the length from $2^{20}$ to $2^{25}$ increased the spectrum frequency resolution from $f_s/2^{20} \approx 61$ Hz versus $f_s/2^{25} \approx 1.9$ Hz, enough to generate a very clear image Figure~\ref{fig_10a}. The phase drift plot for this image shows a much smaller phase drift with the wandering being attributable to noise within the image and the small downward trend to still imperfect spectrum resolution Figure~\ref{fig_10b}. This could be corrected per frame, by estimating each frame's residual phase and remove it.
 
     \begin{figure}[t]
         \centering
         \begin{subfigure}{0.49\linewidth}
             \includegraphics[width=\linewidth]{Report_Figures/long_coherent_averaging_fig10a.png}
-            \caption{Coherent Averaging}
+            \caption{Coherent Averaging, FFT length = $2^{25}$}
             \label{fig_10a}
         \end{subfigure}\hfill
         \begin{subfigure}{0.49\linewidth}
             \includegraphics[width=\linewidth]{Report_Figures/long_phase_drift_fig10b.png}
-            \caption{Phase Drift}
+            \caption{Phase Drift, FFT length = $2^{25}$}
             \label{fig_10b}
         \end{subfigure}
         \caption{(a) Coherent averaging of 20 frames after unrotation, resampling, and alignment with a longer fft length. (b) Phase drift plot showing the relative phase of each frame compared to the first frame.}
@@ -195,19 +204,31 @@
     \end{figure}
     
 \section{Results (800 words)}
+    \subsection{Evaluation Setup}
+    \subsection{Pixel Clock Estimates}
     Empirical Pixel Clock: 25.200049125000003 MHz
-    Estimated Pixel Clock: 25.20006595329761 MHz
-    Difference: 0.6677882858135376 ppm
+    Autocorrelation Estimated Pixel Clock: 25.20006595329761 MHz
+    Refined Harmonic Pixel Clock: 2.520006767304448e7 Hz
+
+    $\Delta$ = 
 
     Manual Alignment:
-    Started with 1.001
-    Then found 1.000995 from using a top half form frame one and a bottom half from frame 5
+    Started with from a single frame 1.001
+    Then found 1.000995 from using a top half from frame one and a bottom half from frame 5
+
+    \subsection{Coherent \& Incoherent Averaging at Signals SNR}
 
     Number of Frames Necessary to Read the Text:
     Decipherable at 3
     Fully Legible at 5
 
-    The next step was see how the automated approach held up under increased noise. Gaussian noise was added to the signal at various levels to determine how much noise this methodology could withstand. 
+    (Should make some sort of 3x3 grid plotting different averaging amounts and the three differnet fp estimates?)
+
+    This image is better than the incoherent averaging for two distinct reasons. Firstly, because the noise truly does average away, whereas averaging magnitudes induces a positive bias because $|z|$ is always positive. Secondly, because the phase adds contrast, the text and background differ in phase as well as strength, allowing the text to come off as a dark red against a lime green background. Incoherent averaging only had the brighness difference to work with.
+
+    \subsection{Robustness: Incoherent Averaging}
+
+    The next step was to see how the automated approach held up under increased noise. Gaussian noise was added to the signal at various levels to determine how much noise this methodology could withstand. 
 
     It was estimated that approximate tolerance would be a clock error of approximately 1ppm would be tolerable. $800 \cdot 525 = 420{,}000$ pixels, so a 1 ppm clock error drifts 0.42 pixels per frame. When averaging over n frames, the first and last pixels will be approximately $0.42 \delta_{ppm} \cdot n$ apart. Therefore for the average to stay sharp, that spread should ideally stay below approximately one pixel.
 
@@ -229,11 +250,24 @@
 
     The next stage was to plug the real part of the IQ signal into a red channel, and the imaginary part into a green channel, and plot the results.
 
-      This image is better than the incoherent averaging for two distinct reasons. Firstly, because the noise truly does average away, whereas averaging magnitudes induces a positive bias because $|z|$ is always positive. Secondly, because the phase adds contrast, the text and background differ in phase as well as strength, allowing the text to come off as a dark red against a lime green background. Incoherent averaging only had the brighness difference to work with.
+    \subsection{Robustness: Coherent Averaging}
 
     The final step was to run the two noise experiments in the coherent averaging scenario to see if this method provides an attacker with a more noise-robust reproduction mechanism.
 
     The Oracle and Pipeline experiments were run with the metric altered to the magnitude of complex correlation [Figure 17] shows the oracle is much more resistant to noise than in incoherent averaging, while the pipeline matches the oracle until -10 dB, but falls off a cliff between -10 and -12.5 dB.
+
+    \subsection{Diagnosing the Cliff}
+
+    \subsection{The Fix}
+
+    \section{Discussion}
+    \subsection{Summary}
+    3-4ish sentences
+    \subsection{What This Means for an Attacker}
+    \subsection{Limitations}
+    \subsection{Future Work}
+
+    \References
 
 \appendix
 
