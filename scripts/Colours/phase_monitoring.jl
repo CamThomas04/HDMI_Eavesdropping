@@ -12,7 +12,7 @@ z_short = z[1:50_000_000]
 fp_clean = estimate_pixel_clock_frequency(z_short, fs, xt, yt; nframes=20)[2]
 
 # Calculate the offest
-fft_length = 2^20
+fft_length = 2^25
 harmonic_number, offset = measure_harmonic_offset(z_short, fs, fc, fp_clean; fft_length = fft_length)
 
 # Calculate a more precise pixel clock from the measured harmonic
@@ -38,18 +38,21 @@ phase_offsets = zeros(num_frames)
 for i in 1:num_frames
     current_frame = frames[:, :, i]
 
-    """
+    #=
     Multiply each pixel by the conjugate of the same pixel in frame 1. This gives, for every pixel, a complex 
-    number whose angle is the phase difference between the two frames at that pixel."""
+    number whose angle is the phase difference between the two frames at that pixel.
+    =#
     pixel_differences = current_frame .* conj.(first_frame)
 
-    """
-    # Add them all up. Pixels that agree on the phase difference reinforce each other, so the total points
-     in the overall phase difference. """
+    #=
+    Add them all up. Pixels that agree on the phase difference reinforce each other, so the total points
+     in the overall phase difference. =#
     total_difference = sum(pixel_differences)
 
     # The angle of that total is the frame's phase relative to frame 1.
     phase_offsets[i] = angle(total_difference)
 end
 
-plot(1:num_frames, phase_offsets; marker=:circle, legend=false, xlabel="Frame", ylabel="Phase relative to frame 1 (rad)")
+p = plot(1:num_frames, phase_offsets; marker=:circle, legend=false, xlabel="Frame", ylabel="Phase Relative to Frame 1 (rad)")
+
+savefig(p, "Report_Figures/long_phase_drift_fig10b.png")

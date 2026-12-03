@@ -1,5 +1,5 @@
 include(joinpath(@__DIR__, "../..", "src", "HDMIEavesdropping.jl"))
-using .HDMIEavesdropping, DSP, WAV, FFTW, Plots, Statistics, Polynomials
+using .HDMIEavesdropping, DSP, WAV, FFTW, Plots, Statistics, Polynomials, ImageIO, FileIO
 include(joinpath(@__DIR__, "../", "config.jl"))
 
 # Load the first data file
@@ -11,8 +11,8 @@ z_short = z[1:50_000_000]
 # Estimate fp
 fp_clean = estimate_pixel_clock_frequency(z_short, fs, xt, yt; nframes=20)[2]
 
-# Calculate the offest
-fft_length = 2^20
+# Calculate the offset
+fft_length = 2^25
 harmonic_number, offset = measure_harmonic_offset(z_short, fs, fc, fp_clean; fft_length = fft_length)
 
 # Calculate a more precise pixel clock from the measured harmonic
@@ -33,6 +33,8 @@ frames = reshape(z_aligned[1:frame_length * num_frames], xt, yt, num_frames)
 
 # Average each frame (Note: No abs. applied beacuase we need to keep phase)
 coherent_image = permutedims(dropdims(mean(frames; dims = 3); dims = 3))
+
+save("Report_Figures/long_coherent_averaging_fig10a.png", iq_to_rgb(coherent_image))
 
 p = plot(iq_to_rgb(coherent_image); axis=false, size=(1600, 1050), title="Naive Coherent Averaging with FFT Length = 2^$(Int(log2(fft_length)))")
 display(p)

@@ -139,7 +139,7 @@
 
     Step 6: Resample the unrotated signal and find the start pixel to align it
     
-    After centreing the signal on the 14th harmonic of the pixel clock the structure of the image is much more clear [Figure 12]. 
+    After centreing the signal on the 14th harmonic of the pixel clock the structure of the image is much more clear (Figure~\ref{fig_8}). 
 
     \begin{figure}[htbp]
         \centering
@@ -156,14 +156,44 @@
 
     $$ f_p' = \frac{f_c + \Delta}{\operatorname{round}(f_c / f_p)} $$
 
-    Then, unrotating, resampling, re-aligning, and averaging across frames should result in a much clearer picture. However, [Figure 13] shows the first attempt at coherently averaging 20 frames, which is clearly unintelligable.
+    Then, unrotating, resampling, re-aligning, and averaging across frames should result in a much clearer picture. However, Figure~\ref{fig_9a} shows the first attempt at coherently averaging 20 frames, which is clearly unintelligable.
 
-    To explore what was causing this, relative phase was plotted against frame number. The resulting sawtooth pattern [Figure 14] is really just a straight line wrapping around because phase is measured on $(-\pi, \pi]$. This plot shows a drift by approximately 1.5 rad/frame which explains the blurring in the averaged image.
+    To explore what was causing this, relative phase was plotted against frame number. The resulting sawtooth pattern Figure~\ref{fig_9b} is really just a straight line wrapping around because phase is measured on $(-\pi, \pi]$. This plot shows a drift by approximately 1.5 rad/frame which explains the blurring in the averaged image.
+
+    \begin{figure}[t]
+        \centering
+        \begin{subfigure}{0.49\linewidth}
+            \includegraphics[width=\linewidth]{Report_Figures/short_coherent_averaging_fig9a.png}
+            \caption{Coherent Averaging}
+            \label{fig_9a}
+        \end{subfigure}\hfill
+        \begin{subfigure}{0.49\linewidth}
+            \includegraphics[width=\linewidth]{Report_Figures/short_phase_drift_fig9b.png}
+            \caption{Phase Drift}
+            \label{fig_9b}
+        \end{subfigure}
+        \caption{(a) Coherent averaging of 20 frames after unrotation, resampling, and alignment. (b) Phase drift plot showing the relative phase of each frame compared to the first frame. The sawtooth pattern is from the wrapping around of the phase, and the drift is due to a slow change in phase over time.}
+        \label{fig_9}
+    \end{figure}
 
     This drift is caused by an fft size too small to capture the necessary resolution. Stretching in the time domain squishes in the frequency domain, meaning to increase the precision of the estimate of $\Delta$ we simply need a longer fft window. Bin width = $f_s / n$, where n is the length of the DFT. Increasing the length from $2^20$ to $2^25$ increased the spectrum frequency resolution from $f_s/2^{20} \approx 61$ Hz versus $f_s/2^{25} \approx 1.9$ Hz, enough to generate a very clear image [Figure 15]. The phase drift plot for this image shows a much smaller phase drift with the wandering being attributable to noise within the image and the small downward trend to still imperfect spectrum resolution [Figure 16]. This could be corrected per frame, by unrotating again at the end of every frame, to ensure each starts at the same phase.
-    
-  
 
+    \begin{figure}[t]
+        \centering
+        \begin{subfigure}{0.49\linewidth}
+            \includegraphics[width=\linewidth]{Report_Figures/long_coherent_averaging_fig10a.png}
+            \caption{Coherent Averaging}
+            \label{fig_10a}
+        \end{subfigure}\hfill
+        \begin{subfigure}{0.49\linewidth}
+            \includegraphics[width=\linewidth]{Report_Figures/long_phase_drift_fig10b.png}
+            \caption{Phase Drift}
+            \label{fig_10b}
+        \end{subfigure}
+        \caption{(a) Coherent averaging of 20 frames after unrotation, resampling, and alignment with a longer fft length. (b) Phase drift plot showing the relative phase of each frame compared to the first frame.}
+        \label{fig_10}
+    \end{figure}
+    
 \section{Results (800 words)}
     Empirical Pixel Clock: 25.200049125000003 MHz
     Estimated Pixel Clock: 25.20006595329761 MHz
