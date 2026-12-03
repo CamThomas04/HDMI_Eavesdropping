@@ -1,5 +1,5 @@
 \documentclass[11pt]{article}
-\usepackage{a4wide,parskip,times,graphicx,amsmath}
+\usepackage{a4wide,parskip,times,graphicx,amsmath, subcaption}
 \usepackage[labelfont=bf]{caption}
 
 \graphicspath{{Report_Figures/}}
@@ -68,7 +68,7 @@
 
     The automated approach invovled a two-pass circular cross-correlation algorithm to first find the first active column and then the first active row. This was done by creating a mask of the expected blanking intervals, and then performing a circular cross-correlation with the average of the first 10 frames. 
 
-    Several masks were tested. First, a mask that only masked the sync interval was tested, but this was found to be too small and did not provide enough information to find the correct alignment. Upon observing the column profile of the first 10 frames, it became obvious that the image noise was of the same magnitude as the sync period [Figure 4]. Two new masks were then tested, creating a tradeoff on how matching is done.
+    Several masks were tested. First, a mask that only masked the sync interval was tested, but this was found to be too small and did not provide enough information to find the correct alignment. Upon observing the column profile of the first 10 frames, it became obvious that the image noise was of the same magnitude as the sync period (Figure~\ref{fig_4}). Two new masks were then tested, creating a tradeoff on how matching is done.
 
     \begin{figure}[htbp]
         \centering
@@ -79,29 +79,27 @@
 
     The first was porch matching, which seems a natural selection given the column profile, but of course relies on the porches being a different brightness from the picture itself. This is clearly true in this example, but may not be true in general. The second was to match on the standard deviation of the sync region, which is a more general approach, but relies on the sync region being more uniform than the picture itself. However, several spikes in the sync plateau made this approach ineffective for this data set.
 
-    Finally, [Figure 6] shows a comparison of the average of the first 10 frames using empirical alignment and clock and automated alignment and pixel clock, showing that the automated approach produces much more readable text, compared to clear horizontal smudging that occurs using the empirical numbers.
+    \subsection{Incoherent Averaging}
 
-    The next step was see how the automated approach held up under increased noise. Gaussian noise was added to the signal at various levels to determine how much noise this methodology could withstand. 
+    Incoherent averaging discards phase, averaging the magnitude of the complex signal. (Figure~\ref{fig_5}) shows a comparison of the average of the first 10 frames using empirical alignment and clock and automated alignment and pixel clock, showing that the automated approach produces much more readable text, compared to clear horizontal smudging that occurs using the empirical numbers.
 
-    It was estimated that approximate tolerance would be a clock error of approximately 1ppm would be tolerable. $800 \cdot 525 = 420{,}000$ pixels, so a 1 ppm clock error drifts 0.42 pixels per frame. When averaging over n frames, the first and last pixels will be approximately $0.42 \delta_{ppm} \cdot n$ apart. Therefore for the average to stay sharp, that spread should ideally stay below approximately one pixel.
+    \begin{figure}[t]
+        \centering
+        \begin{subfigure}{0.49\linewidth}
+            \includegraphics[width=\linewidth]{Report_Figures/manual_pipeline_fig5a.png}
+            \caption{Empirical ($f_p = 2.5200049 \times 10^7$\,Hz)}
+            \label{fig_5a}
+        \end{subfigure}\hfill
+        \begin{subfigure}{0.49\linewidth}
+            \includegraphics[width=\linewidth]{Report_Figures/automated_pipeline_fig5b.png}
+            \caption{Estimated, ($f_p = 2.5200066 \times 10^7$\,Hz)}
+            \label{fig_5b}
+        \end{subfigure}
+        \caption{(a) Manual tuning: empirical $f_p = 2.5200049 \times 10^7$\,Hz and hand-tuned alignment. (b) Automated: autocorrelation estimate $f_p = 2.5200066 \times 10^7$\,Hz and cross-correlation alignment. Both are incoherent averages of 10 frames.
+        \label{fig_5}
+    \end{figure}
 
-    $$ 0.42 \delta_{ppm} \cdot n \leq 1 \implies \delta_{ppm} \leq \frac{1}{0.42n}$$
-
-    Therefore these averages were used as a baseline threshold for the maximum error that could be withstood at different averaging quantities.
-
-    This was then swept across six different noise levels with three different clock frame window sizes [Figure 7]. As expected, computing the autocorrelation with a greater window was robust to more noise, but none appear to be intelligable by -15 dB SNR regardless of the number of frames that are averaged.
-
-    The next step was to generate a reference image from a clean no-noise run averaging over 50 frames to compare the output from the noisy runs. Image quality was then estimated through correlation with this very clear reference image. A correlation of 0.65 was subjectively chosen as a threshold of readability through insepection. [Figure 8a] shows an image just above this threshold, and [Figure 8b] shows one just below
-
-    Two separate experiments were then conducted with this baseline as the "successful recovery" benchmark:
-
-    The Oracle experiment computed the clock and alignment a single time, and then only measured how well the incoherent averaging could recover the image assuming an attacker was given the pixel-clock and the frame offset.
-
-    The Pipeline experiment re-computed the clock and alignment from the noisy signal every time. This better simulates the situation an attacker would be in when trying to eavesdrop, as it is unlikely they would have known the exact pixel clock and alignment beforehand.
-
-    [Figure 9] compares these two experiments. Showing which noise levels and number of averaging frames are still capable of producing an image with readable text.
-
-    The next stage was to plug the real part of the IQ signal into a red channel, and the imaginary part into a green channel, and plot the results.
+    \subsection{Phase-Preserving Display & Unrotation}
 
     The first step was to simply setup the \texttt{iq\_to\_rgb} function and plot the result. Expectedly, the image was quite noisy, although some of the general structure, in specific the blanking areas, can still be made out. Clear red, green, yellow, and black diagonal lines from the top left to the bottom right can be made out in the resulting image [Figure 10].
 
@@ -159,6 +157,28 @@
     Number of Frames Necessary to Read the Text:
     Decipherable at 3
     Fully Legible at 5
+
+      The next step was see how the automated approach held up under increased noise. Gaussian noise was added to the signal at various levels to determine how much noise this methodology could withstand. 
+
+    It was estimated that approximate tolerance would be a clock error of approximately 1ppm would be tolerable. $800 \cdot 525 = 420{,}000$ pixels, so a 1 ppm clock error drifts 0.42 pixels per frame. When averaging over n frames, the first and last pixels will be approximately $0.42 \delta_{ppm} \cdot n$ apart. Therefore for the average to stay sharp, that spread should ideally stay below approximately one pixel.
+
+    $$ 0.42 \delta_{ppm} \cdot n \leq 1 \implies \delta_{ppm} \leq \frac{1}{0.42n}$$
+
+    Therefore these averages were used as a baseline threshold for the maximum error that could be withstood at different averaging quantities.
+
+    This was then swept across six different noise levels with three different clock frame window sizes [Figure 7]. As expected, computing the autocorrelation with a greater window was robust to more noise, but none appear to be intelligable by -15 dB SNR regardless of the number of frames that are averaged.
+
+    The next step was to generate a reference image from a clean no-noise run averaging over 50 frames to compare the output from the noisy runs. Image quality was then estimated through correlation with this very clear reference image. A correlation of 0.65 was subjectively chosen as a threshold of readability through insepection. [Figure 8a] shows an image just above this threshold, and [Figure 8b] shows one just below
+
+    Two separate experiments were then conducted with this baseline as the "successful recovery" benchmark:
+
+    The Oracle experiment computed the clock and alignment a single time, and then only measured how well the incoherent averaging could recover the image assuming an attacker was given the pixel-clock and the frame offset.
+
+    The Pipeline experiment re-computed the clock and alignment from the noisy signal every time. This better simulates the situation an attacker would be in when trying to eavesdrop, as it is unlikely they would have known the exact pixel clock and alignment beforehand.
+
+    [Figure 9] compares these two experiments. Showing which noise levels and number of averaging frames are still capable of producing an image with readable text.
+
+    The next stage was to plug the real part of the IQ signal into a red channel, and the imaginary part into a green channel, and plot the results.
 
 \appendix
 

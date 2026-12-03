@@ -6,3 +6,14 @@ function iq_to_rgb(frame; contrast = quantile(abs.(vec(frame)), 0.99), brightnes
 
     return RGB.(red, green, 0)
 end
+
+function to_gray(img)
+    # Scale brightness so 99th percentile becomes 1
+    img = img ./ quantile(vec(img), 0.99)
+
+    #Clamp so top 1% of pixels are white, and bottom 0% are black
+    img = clamp.(img, 0, 1)
+
+    # Convert to Gray image
+    return Gray.(img)
+end
