@@ -427,7 +427,7 @@ Section~\ref{sec:data} covers the data and tools, Section~\ref{sec:methodology} 
     \begin{figure}[htbp]
         \centering
         \includegraphics[width=0.9\textwidth]{600M_prior_coherent_20_fig19.png}
-        \caption{20 coherently averaged frames using the 350 MHz recording's pixel clock as a priot generates mostly legible text}
+        \caption{20 coherently averaged frames using the 350 MHz recording's pixel clock as a prior generates mostly legible text}
         \label{fig_19}
     \end{figure}
 
@@ -436,10 +436,32 @@ Section~\ref{sec:data} covers the data and tools, Section~\ref{sec:methodology} 
     \section{Discussion}
         \label{sec:discussion}
         \subsection{Summary}
-        3-4ish sentences
+        This project shows a fully automated pipeline, requiring no prior knowledge of video timing, that reovered displayed text from HDMI emissions recorded approximately 12 meters away. Refining the clock from a pixel-clock harmonic gave $f_p$ to within 1 Hz, and reproduced it to within 3 Hz in an independent recording at a different centre frequency.
+
+        Preserving phase as opposed to discarding in favour of magnitude made a singular recovered fram readable with the refined pixel clock, and coherent avearging tolerated rought 5 dB mor noise than incoherently averaging the same number of frames. Swapping the order of magntidue and autocorrelation further extended readable signal recovery to $12.5$ dB.
+
+        The main limit was the clock estimate, and the automatic realignment which struggled to generalize to signal with different interference.
+
         \subsection{What This Means for an Attacker}
+        What's critical is that none of the parameters required to perform this eavesdropping attack needed to be konwn in advance: the clock, the harmonic offset for the base case, and the frame alignment were estimated accurately using only the recording itself. Furthermore, because a single phase-preserving frame was readable on its own (without requiring averaging), an attacker may persevere against a non-static screen. Content changing at the frame rate, an environment like live typing, may in principle be follwed. Additionally, because the pixel clock is a property of the source and not the receiver, an estimate made at one frequency may be reused at another, as demonstrated in Figure~{\ref{fig_19}}.
+
         \subsection{Limitations}
+        While this demonstration is a PoC for the types of attacks that can be adminstered against HDMI RF emissions, there are several limitations its scope. Firstly, most results came from a single recording at a single distance, and the the simulated Gaussian noise is clearly not an adequate stand in for real-world interference, as the 600 MHz recording demonstrate the real interference may be persistent and structured. 
+
+        The readability threshold used throughout for both the phase-preserving and magnitude based images was determined through inspection, and is clearly subjective. Additionally, the generalization test to noise resistance used a single noise realization, and therefore may be high variance.
+
+        Finally, the reconstructions recover structure and text, but not colour. Decoding the TMDS bit stream would require at least 125 MHz of bandwidth to perform this reconstruction, which is far greater than 40 MHz band width ofthe recording.
+
         \subsection{Future Work}
+        Several improvement could be made to this demonstration to make it more robust and generalizable leaving room for future work.
+
+        Firstly, the clock estimate could be made more robust by immediately rejecting any peaks that don't coincide with a spectral line at $k \hat f_p$. They could also be made more precise by cross-correlating the first and last frames, reducing the 0.05 ppm floor with the current estimate.
+
+        Secondly, using a blanking mask that gives the sync and porches opposite signs would make the alignment independent of which appears brighter. In principle, this may allow for better frame-alignment generalization across other recrodings.
+
+        Thirdly, per-frame phase correction could remove the residual drift remaining in Figure~\ref{fig_10b}. With the current recording length, this was not a priority, but may become necessary when averaging across many more frames.
+        
+        Finally, combining overlapping recordings may provide the bandwidth necessary to create a full colout decoder. However, this would require improving the current automation, or some empirical adjustments to enable the mechanisms to work flawlessly at different frequency bands.
 
 \newpage
 \bibliographystyle{plain}
