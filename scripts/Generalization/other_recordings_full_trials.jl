@@ -4,7 +4,7 @@ include(joinpath(@__DIR__, "../config.jl"))
 
 # Full Coherent Pipeline
 function coherent_pipeline(z, fc_new)
-    fp_est = estimate_pixel_clock_frequency(z, fs, xt, yt; nframes=50, abs_first=true)[2]
+    fp_est = estimate_pixel_clock_frequency(z, fs, xt, yt; nframes=20, abs_first=false)[2]
     k, offset = measure_harmonic_offset(z, fs, fc_new, fp_est; fft_length=2^25)
     fp_ref = (fc_new + offset) / k
     zc = resample(unrotate(z, offset, fs), fp_ref / fs)
